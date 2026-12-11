@@ -90,12 +90,13 @@ is-a.dev only accepts a site that is already live and has real content, so do th
 
    ```json
    {
-     "owner": { "username": "shailendrabhosale" },
+     "owner": { "username": "shailendrabhosale", "email": "shailendraraje2003@gmail.com" },
      "records": { "CNAME": "shailendra-bhosale.pages.dev" }
    }
    ```
 
-2. Open the PR **keeping their PR template**, with a link to the live `*.pages.dev` site and a screenshot.
+2. Open the PR yourself **keeping their PR template** (tick each box only once it is true, and put the live `*.pages.dev`
+   link between the preview markers). is-a.dev does not accept AI-generated pull requests, so this step is yours.
 3. After it merges, add `shailu.is-a.dev` as a custom domain on the Pages project. is-a.dev sits on the Public Suffix
    List, so use the Cloudflare API or the flow in docs.is-a.dev (Cloudflare Pages guide) if the dashboard refuses it.
 4. Set the repo variable `SITE_URL=https://shailu.is-a.dev` and re-run the deploy so canonical, OG and sitemap URLs switch.
