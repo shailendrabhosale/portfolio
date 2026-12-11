@@ -3,9 +3,9 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
 // SITE_URL is the canonical origin used for canonical links, OG tags and the sitemap.
-// Set it in CI (repo variable) once the final domain is known; the fallback is the
-// default Cloudflare Pages hostname for the project.
-const site = process.env.SITE_URL ?? 'https://shailendra-bhosale.pages.dev';
+// The fallback is the final domain. Until shailu.is-a.dev is live, set the repo
+// variable SITE_URL to the *.pages.dev hostname so canonical/OG links resolve.
+const site = process.env.SITE_URL || 'https://shailu.is-a.dev';
 
 export default defineConfig({
   site,

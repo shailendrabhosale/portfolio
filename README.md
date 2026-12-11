@@ -46,7 +46,7 @@ One-time setup:
 2. My Profile → API Tokens → Create token → Custom: **Account → Cloudflare Pages → Edit**, scoped to your account.
 3. GitHub repo → Settings → Secrets and variables → Actions:
    - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (Workers & Pages overview, right sidebar)
-   - Variables: `CF_PAGES_PROJECT=shailendra-bhosale`, `SITE_URL=https://shailendra-bhosale.pages.dev` (change when the domain is final)
+   - Variables: `CF_PAGES_PROJECT=shailendra-bhosale`, `SITE_URL=https://shailendra-bhosale.pages.dev` until the domain below is live, then `https://shailu.is-a.dev`
 
 After that every push to `main` runs the checks and deploys. Manual deploy from WSL:
 
@@ -56,11 +56,23 @@ npx wrangler login
 npx wrangler pages deploy dist --project-name=shailendra-bhosale --branch=main
 ```
 
-## Custom domain
+## Custom domain: shailu.is-a.dev (free)
 
-- Free: `<name>.is-a.dev` (developer portfolios only). Open a PR to `is-a-dev/register` adding `domains/<name>.json`
-  with `"CNAME": "shailendra-bhosale.pages.dev"`, then add the domain to the Pages project (see docs.is-a.dev → Cloudflare Pages guide).
-- Paid: any domain; add it under the Pages project → Custom domains. Update `SITE_URL` either way.
+is-a.dev only accepts a site that is already live and has real content, so do this after the first deploy.
+
+1. Fork `is-a-dev/register` and add `domains/shailu.json`:
+
+   ```json
+   {
+     "owner": { "username": "shailendrabhosale" },
+     "records": { "CNAME": "shailendra-bhosale.pages.dev" }
+   }
+   ```
+
+2. Open the PR **keeping their PR template**, with a link to the live `*.pages.dev` site and a screenshot.
+3. After it merges, add `shailu.is-a.dev` as a custom domain on the Pages project. is-a.dev sits on the Public Suffix
+   List, so use the Cloudflare API or the flow in docs.is-a.dev (Cloudflare Pages guide) if the dashboard refuses it.
+4. Set the repo variable `SITE_URL=https://shailu.is-a.dev` and re-run the deploy so canonical, OG and sitemap URLs switch.
 
 ## Known, accepted
 
