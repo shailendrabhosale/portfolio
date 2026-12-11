@@ -13,7 +13,7 @@ const principles = [
       <p class="eyebrow">About</p>
       <h2 id="about-title" class="section-title">How I build</h2>
       <p class="lede">
-        I'm a {profile.education.year} computer engineering graduate focused on backend systems in Java and Spring Boot.
+        I'm a {profile.education.year} computer engineering graduate with three internships behind me, focused on backend systems in Java and Spring Boot.
         I like the parts of software that break quietly: ordering, retries, auth and data ownership. My projects are
         built in phases, each one ending green and documented, the way a team would ship them.
       </p>
@@ -22,6 +22,7 @@ const principles = [
         {profile.certifications.map((c) => (
           <div><dt>Certification</dt><dd>{c.url ? <a href={c.url} rel="noopener">{c.name}</a> : c.name} · {c.issuer}</dd></div>
         ))}
+        {profile.recognition.map((r) => <div><dt>Recognition</dt><dd>{r}</dd></div>)}
       </dl>
     </div>
     <ul class="principles">

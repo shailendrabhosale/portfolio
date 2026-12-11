@@ -1,0 +1,33 @@
+---
+import { experience } from '../data/experience';
+const fmt = (ym: string) =>
+  new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+<section id="experience" class="section" aria-labelledby="exp-title">
+  <div class="wrap">
+    <p class="eyebrow">Experience</p>
+    <h2 id="exp-title" class="section-title">Where I've shipped backend code</h2>
+    <ol class="roles">
+      {experience.map((r) => (
+        <li>
+          <div class="when"><time datetime={r.start}>{fmt(r.start)}</time> – <time datetime={r.end}>{fmt(r.end)}</time></div>
+          <div class="body">
+            <h3>{r.title} <span class="at">· {r.company}, {r.place}</span></h3>
+            <ul class="pts">{r.points.map((p) => <li>{p}</li>)}</ul>
+            <ul class="chips" aria-label="Tech used">{r.stack.map((s) => <li>{s}</li>)}</ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .roles { list-style: none; padding: 0; margin-top: 2.25rem; display: grid; gap: 2rem; }
+  .roles > li { display: grid; gap: 0.4rem 2rem; }
+  @media (min-width: 48rem) { .roles > li { grid-template-columns: 11rem 1fr; } }
+  .when { font: 0.85rem/1.6 var(--mono); color: var(--ink-3); white-space: nowrap; }
+  h3 { font-size: 1.15rem; }
+  .at { font-weight: 400; color: var(--ink-2); }
+  .pts { padding-left: 1.1rem; margin: 0.6rem 0 0.9rem; display: grid; gap: 0.35rem; color: var(--ink-2); }
+</style>

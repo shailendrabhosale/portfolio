@@ -39,3 +39,17 @@ describe('content integrity', () => {
     expect(profile.resumePath).toMatch(/^\/[\w.-]+\.pdf$/);
   });
 });
+
+import { experience } from '../src/data/experience';
+
+describe('experience', () => {
+  it('is newest first with valid date ranges', () => {
+    for (const r of experience) {
+      expect(r.start).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
+      expect(r.end).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
+      expect(r.start <= r.end, r.company).toBe(true);
+    }
+    const starts = experience.map((r) => r.start);
+    expect([...starts].sort().reverse()).toEqual(starts);
+  });
+});
