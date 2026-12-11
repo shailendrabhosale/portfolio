@@ -1,0 +1,15 @@
+---
+import { profile } from '../data/site';
+const year = new Date().getFullYear();
+---
+<footer class="ftr">
+  <div class="wrap row">
+    <p>© {year} {profile.name}</p>
+    <p>Static site, zero JavaScript. Built with Astro, deployed on Cloudflare Pages.</p>
+  </div>
+</footer>
+
+<style>
+  .ftr { border-top: 1px solid var(--line); padding-block: 2rem; color: var(--ink-3); font-size: 0.85rem; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; }
+</style>

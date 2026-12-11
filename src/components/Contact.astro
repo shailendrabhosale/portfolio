@@ -1,0 +1,31 @@
+---
+import { profile, githubUrl } from '../data/site';
+import { resumeHref } from '../data/resume';
+const links = [
+  profile.email ? { label: 'Email', value: profile.email, href: `mailto:${profile.email}` } : null,
+  profile.linkedin ? { label: 'LinkedIn', value: profile.linkedin.replace(/^https:\/\/(www\.)?/, ''), href: profile.linkedin } : null,
+  { label: 'GitHub', value: `github.com/${profile.githubUser}`, href: githubUrl },
+  resumeHref ? { label: 'Résumé', value: 'PDF, one page', href: resumeHref } : null,
+].filter((l): l is { label: string; value: string; href: string } => l !== null);
+---
+<section id="contact" class="section" aria-labelledby="contact-title">
+  <div class="wrap">
+    <p class="eyebrow">Contact</p>
+    <h2 id="contact-title" class="section-title">Hiring for a backend role?</h2>
+    <p class="lede">I'm an immediate joiner and open to relocating anywhere.</p>
+    <ul class="links">
+      {links.map((l) => (
+        <li><a href={l.href} rel={l.href.startsWith('http') ? 'me noopener' : undefined}><span class="k">{l.label}</span><span class="v">{l.value}</span></a></li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .links { list-style: none; display: grid; gap: 0.75rem; margin-top: 2rem; }
+  @media (min-width: 48rem) { .links { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); } }
+  a { display: grid; gap: 0.2rem; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); text-decoration: none; min-height: 44px; }
+  a:hover { border-color: var(--accent); }
+  .k { font: 600 0.78rem/1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
+  .v { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+</style>

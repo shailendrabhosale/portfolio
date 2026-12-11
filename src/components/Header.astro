@@ -1,0 +1,43 @@
+---
+import { profile } from '../data/site';
+import { resumeHref } from '../data/resume';
+const nav = [
+  { href: '/#work', label: 'Work' },
+  { href: '/#skills', label: 'Skills' },
+  { href: '/#about', label: 'About' },
+  { href: '/#contact', label: 'Contact' },
+];
+---
+<header class="hdr">
+  <div class="wrap row">
+    <a class="brand" href="/" aria-label={`${profile.name}, home`}>
+      <span class="mark" aria-hidden="true">{'{'}</span>{profile.shortName.toLowerCase()}<span class="mark" aria-hidden="true">{'}'}</span>
+    </a>
+    <nav aria-label="Primary">
+      <ul>
+        {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+        {resumeHref && <li><a class="cv" href={resumeHref}>Résumé</a></li>}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .hdr {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(140%) blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; }
+  .brand { font: 600 1rem/1 var(--mono); color: var(--ink); text-decoration: none; }
+  .mark { color: var(--accent); }
+  ul { display: flex; gap: clamp(0.4rem, 2vw, 1.4rem); list-style: none; align-items: center; }
+  a:not(.brand) {
+    display: inline-flex; align-items: center; min-height: 44px;
+    color: var(--ink-2); text-decoration: none; font-size: 0.92rem;
+  }
+  a:not(.brand):hover { color: var(--ink); }
+  .cv { color: var(--accent) !important; font-weight: 600; }
+  @media (max-width: 34rem) { li:nth-child(2), li:nth-child(3) { display: none; } }
+</style>

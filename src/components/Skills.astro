@@ -1,0 +1,25 @@
+---
+import { skills } from '../data/skills';
+---
+<section id="skills" class="section" aria-labelledby="skills-title">
+  <div class="wrap">
+    <p class="eyebrow">Toolbox</p>
+    <h2 id="skills-title" class="section-title">What I work with</h2>
+    <p class="lede">Backend first. Every item here is used in a project above, not listed to fill space.</p>
+    <dl class="groups">
+      {skills.map((g) => (
+        <div>
+          <dt>{g.label}</dt>
+          <dd><ul class="chips">{g.items.map((i) => <li>{i}</li>)}</ul></dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>
+
+<style>
+  .groups { margin: 2rem 0 0; display: grid; gap: 1.4rem 2.5rem; }
+  @media (min-width: 48rem) { .groups { grid-template-columns: 1fr 1fr; } }
+  dt { font: 600 0.82rem/1 var(--mono); color: var(--ink); margin-bottom: 0.7rem; }
+  dd { margin: 0; }
+</style>

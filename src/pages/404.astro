@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+---
+<Base title="404 · Page not found" description="This page does not exist on the portfolio of Shailendra Bhosale. Head back to the home page to see projects and contact details." noindex>
+  <Header />
+  <main id="main" class="wrap nf">
+    <p class="eyebrow">HTTP 404</p>
+    <h1>No route matched this path.</h1>
+    <p>The gateway looked everywhere. <a href="/">Go back home</a>.</p>
+  </main>
+</Base>
+
+<style>
+  .nf { padding-block: 6rem; display: grid; gap: 1rem; }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); }
+</style>

@@ -1,0 +1,56 @@
+---
+import { profile, githubUrl } from '../data/site';
+import { resumeHref } from '../data/resume';
+---
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap grid">
+    <div>
+      <p class="eyebrow">{profile.role}</p>
+      <h1 id="hero-title">{profile.name}</h1>
+      <p class="tagline">{profile.tagline}</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#work">See my work</a>
+        {resumeHref && <a class="btn" href={resumeHref}>Download résumé</a>}
+        <a class="btn" href={githubUrl} rel="me noopener">GitHub</a>
+      </div>
+    </div>
+
+    <aside class="status" aria-label="Availability">
+      <div class="bar" aria-hidden="true"><span></span><span></span><span></span><code>status.yml</code></div>
+      <dl>
+        <div><dt>role</dt><dd>SDE-1 · backend</dd></div>
+        <div><dt>stack</dt><dd>Java · Spring Boot · PostgreSQL</dd></div>
+        <div><dt>based_in</dt><dd>{profile.location}</dd></div>
+        <div><dt>graduated</dt><dd>{profile.education.year}</dd></div>
+      </dl>
+      <ul>
+        {profile.availability.map((a) => <li><span class="dot" aria-hidden="true"></span>{a}</li>)}
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<style>
+  .hero { padding-block: clamp(3.5rem, 9vw, 7rem) clamp(3rem, 7vw, 5rem); }
+  .grid { display: grid; gap: 2.5rem; align-items: center; grid-template-columns: 1fr; }
+  @media (min-width: 56rem) { .grid { grid-template-columns: 1.35fr 1fr; } }
+  h1 { font-size: clamp(2.4rem, 6.5vw, 4rem); font-weight: 750; }
+  .tagline { font-size: clamp(1.08rem, 2vw, 1.28rem); color: var(--ink-2); margin-top: 1.1rem; max-width: 36rem; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 2rem; }
+
+  .status {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+    font: 0.88rem/1.6 var(--mono); overflow: hidden;
+  }
+  .bar { display: flex; gap: 0.4rem; align-items: center; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  .bar span { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--line); }
+  .bar code { margin-left: auto; color: var(--ink-3); font-size: 0.78rem; }
+  dl { margin: 0; padding: 1rem 1.1rem 0.4rem; }
+  dl div { display: flex; gap: 0.6rem; }
+  dt { color: var(--ink-3); min-width: 6.5rem; }
+  dt::after { content: ':'; }
+  dd { margin: 0; color: var(--ink); }
+  ul { list-style: none; padding: 0.6rem 1.1rem 1.1rem; display: grid; gap: 0.3rem; }
+  li { display: flex; align-items: center; gap: 0.55rem; color: var(--ink-2); }
+  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+</style>

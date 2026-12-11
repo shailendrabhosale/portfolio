@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Featured from '../components/Featured.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import Skills from '../components/Skills.astro';
+import About from '../components/About.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+import { projects } from '../data/projects';
+
+const featured = projects.filter((p) => p.featured);
+const rest = projects.filter((p) => !p.featured);
+---
+<Base>
+  <Header />
+  <main id="main">
+    <Hero />
+    <section id="work" class="section" aria-labelledby="work-title">
+      <div class="wrap">
+        <p class="eyebrow">Selected work</p>
+        <h2 id="work-title" class="section-title">Systems I've built</h2>
+        <p class="lede">Each project lists what is shipped and tested today, separately from what is planned.</p>
+        <div class="stack">
+          {featured.map((p) => <Featured project={p} />)}
+          <div class="cards">{rest.map((p) => <ProjectCard project={p} />)}</div>
+        </div>
+      </div>
+    </section>
+    <Skills />
+    <About />
+    <Contact />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .stack { display: grid; gap: 1.5rem; margin-top: 2.25rem; }
+  .cards { display: grid; gap: 1.5rem; }
+  @media (min-width: 52rem) { .cards { grid-template-columns: 1fr 1fr; } }
+</style>

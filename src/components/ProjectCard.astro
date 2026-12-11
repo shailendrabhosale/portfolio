@@ -1,0 +1,37 @@
+---
+import type { Project } from '../data/projects';
+import StatusBadge from './StatusBadge.astro';
+interface Props { project: Project }
+const { project: p } = Astro.props;
+---
+<article class="card" aria-labelledby={`p-${p.slug}`}>
+  <StatusBadge status={p.status} note={p.statusNote} />
+  <h3 id={`p-${p.slug}`}>{p.name}</h3>
+  <p class="summary">{p.summary}</p>
+  <ul class="ticks">{p.shipped.map((s) => <li>{s}</li>)}</ul>
+  {p.decisions.length > 0 && (
+    <details>
+      <summary>Design decisions</summary>
+      <ul>{p.decisions.map((d) => <li><strong>{d.title}.</strong> {d.why}</li>)}</ul>
+    </details>
+  )}
+  <ul class="chips" aria-label="Tech stack">{p.stack.map((s) => <li>{s}</li>)}</ul>
+  {p.links.length > 0 && (
+    <p class="links">{p.links.map((l) => <a href={l.href} rel="noopener">{l.label} <span aria-hidden="true">↗</span></a>)}</p>
+  )}
+</article>
+
+<style>
+  .card { display: flex; flex-direction: column; gap: 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: clamp(1.25rem, 3vw, 1.75rem); }
+  h3 { font-size: 1.35rem; }
+  .summary { color: var(--ink-2); }
+  .ticks { list-style: none; display: grid; gap: 0.45rem; font-size: 0.95rem; }
+  .ticks li { padding-left: 1.4rem; position: relative; color: var(--ink-2); }
+  .ticks li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  details { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  summary { cursor: pointer; font: 600 0.85rem/1 var(--mono); color: var(--ink); min-height: 44px; display: flex; align-items: center; }
+  details ul { padding-left: 1.1rem; display: grid; gap: 0.5rem; color: var(--ink-2); font-size: 0.93rem; margin-top: 0.4rem; }
+  .chips { margin-top: auto; }
+  .links { display: flex; gap: 1.2rem; }
+  .links a { font-weight: 600; display: inline-flex; min-height: 44px; align-items: center; }
+</style>

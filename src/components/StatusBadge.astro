@@ -1,0 +1,15 @@
+---
+import type { ProjectStatus } from '../data/projects';
+interface Props { status: ProjectStatus; note: string }
+const { status, note } = Astro.props;
+const label = { live: 'Live', 'in-progress': 'In progress', shipped: 'Shipped' }[status];
+---
+<p class={`badge ${status}`}><span class="pip" aria-hidden="true"></span><strong>{label}</strong><span class="note">· {note}</span></p>
+
+<style>
+  .badge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font: 0.8rem/1.4 var(--mono); color: var(--ink-3); }
+  strong { color: var(--ink); font-weight: 600; }
+  .pip { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ink-3); }
+  .live .pip { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .in-progress .pip { background: var(--warn); }
+</style>
