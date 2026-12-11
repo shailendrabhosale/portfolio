@@ -5,7 +5,7 @@
   --surface-2: #f2f0ea;
   --ink: #16181d;
   --ink-2: #464b55;
-  --ink-3: #6a7180;
+  --ink-3: #5e6573;      /* ≥5:1 on every light surface */
   --line: #e3e0d8;
   --accent: #0b6b4f;      /* 6.7:1 on --bg */
   --accent-ink: #ffffff;

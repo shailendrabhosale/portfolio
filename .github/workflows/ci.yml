@@ -33,9 +33,20 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
       - name: Lighthouse (perf ≥ 95, a11y/SEO = 100)
         run: npx lhci autorun
+      - name: Show failing Lighthouse audits
+        if: failure()
+        run: |
+          for f in .lighthouseci/lhr-*.json; do
+            jq -r '[.categories[] | .auditRefs[] | select(.weight > 0) | .id] as $ids
+              | .audits | to_entries[] | select(.key as $k | $ids | index($k))
+              | select(.value.score != null and .value.score < 1)
+              | "\(.key): \(.value.title) (score \(.value.score))"' "$f"
+            break
+          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: lighthouse
           path: .lighthouseci
+          include-hidden-files: true
           retention-days: 7

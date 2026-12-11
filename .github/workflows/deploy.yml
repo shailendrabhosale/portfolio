@@ -18,6 +18,9 @@ concurrency:
 
 jobs:
   deploy:
+    # Skipped (not failed) until the Cloudflare project variable is set, so nothing
+    # deploys before the Cloudflare side exists.
+    if: ${{ vars.CF_PAGES_PROJECT != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
