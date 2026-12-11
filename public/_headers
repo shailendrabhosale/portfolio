@@ -10,3 +10,10 @@
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Browsers' built-in PDF viewers can refuse to render under default-src 'none',
+# so the résumé drops the page CSP. A PDF is not HTML, and nosniff still applies.
+/resume.pdf
+  ! Content-Security-Policy
+  Content-Disposition: inline; filename="Shailendra_Bhosale_Resume.pdf"
+  Cache-Control: public, max-age=3600, must-revalidate

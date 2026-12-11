@@ -65,6 +65,11 @@ for (const must of ['index.html', '404.html', 'robots.txt', 'sitemap-index.xml',
   if (!existsSync(join(dist, must))) fail(`missing ${must}`);
 }
 
+// A résumé in dist/ that the page never links to means the link logic broke.
+if (existsSync(join(dist, 'resume.pdf')) && !readFileSync(join(dist, 'index.html'), 'utf8').includes('href="/resume.pdf"')) {
+  fail('resume.pdf is in dist/ but index.html does not link to it');
+}
+
 if (errors.length) {
   console.error(`check-dist FAILED (${errors.length}):\n - ${errors.join('\n - ')}`);
   process.exit(1);

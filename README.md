@@ -17,8 +17,34 @@ Everything personal lives in three files; components never hold content.
 - `src/data/site.ts`: name, links, email, LinkedIn, education. A `null` field is hidden, never shown as a placeholder.
 - `src/data/projects.ts`: projects. Rule: `shipped` holds only what is built and tested; plans go in `next`.
 - `src/data/skills.ts`: skill groups.
-- Résumé: drop the PDF at `public/resume.pdf`. The Résumé links appear only when that file exists.
+- Résumé: `public/resume.pdf`. Replace the file to update it; the Résumé links appear only when it exists.
+  Clear the author metadata first if Word filled in someone else's name (File → Info → Properties in Word).
 - Link-preview image: `npm run og` (needs Python + Pillow) regenerates `public/og.png`.
+
+### Add a project
+
+Paste a new entry into the `projects` array in `src/data/projects.ts`. Array order is display order, and exactly one
+entry may have `featured: true` (that one gets the case-study layout). Leave `decisions` as `[]` and `links` as `[]`
+if you have none yet; empty sections are hidden.
+
+```ts
+{
+  slug: 'url-shortener',            // unique, lowercase, used as the card's id
+  name: 'URL Shortener',
+  status: 'shipped',                // 'live' | 'in-progress' | 'shipped'
+  statusNote: 'Deployed on Render · 40 tests in CI',
+  summary: 'One sentence on what it is and who it is for.',
+  problem: 'Two or three sentences on the hard part.',
+  shipped: ['Only what is built and tested'],
+  decisions: [{ title: 'Base62 over hashing', why: 'Short codes without collisions.' }],
+  next: ['Planned work goes here, never in shipped'],
+  stack: ['Java 21', 'Spring Boot 3', 'PostgreSQL'],
+  links: [{ label: 'Code', href: 'https://github.com/shailendrabhosale/url-shortener' }],
+},
+```
+
+Then run `npm run verify`. The tests fail on a duplicate slug, a non-https link, an empty `shipped` or `stack`,
+or placeholder text, so a half-filled entry can't reach the live site.
 
 ## Run locally (WSL Ubuntu)
 
