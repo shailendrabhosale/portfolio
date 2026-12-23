@@ -82,24 +82,47 @@ npx wrangler login
 npx wrangler pages deploy dist --project-name=shailendra-bhosale --branch=main
 ```
 
-## Custom domain: shailu.is-a.dev (free)
+## Custom domain (one command)
 
-is-a.dev only accepts a site that is already live and has real content, so do this after the first deploy.
+`scripts/domain.mjs` switches the site to a custom domain. Preview first; it changes nothing:
 
-1. Fork `is-a-dev/register` and add `domains/shailu.json`:
+```bash
+npm run domain -- shailu.is-a.dev --dry-run
+```
 
-   ```json
-   {
-     "owner": { "username": "shailendrabhosale", "email": "shailendraraje2003@gmail.com" },
-     "records": { "CNAME": "shailendra-bhosale.pages.dev" }
-   }
-   ```
+Then run it for real (same command without `--dry-run`). It needs `gh` signed in to your account and:
 
-2. Open the PR yourself **keeping their PR template** (tick each box only once it is true, and put the live `*.pages.dev`
-   link between the preview markers). is-a.dev does not accept AI-generated pull requests, so this step is yours.
-3. After it merges, add `shailu.is-a.dev` as a custom domain on the Pages project. is-a.dev sits on the Public Suffix
-   List, so use the Cloudflare API or the flow in docs.is-a.dev (Cloudflare Pages guide) if the dashboard refuses it.
-4. Set the repo variable `SITE_URL=https://shailu.is-a.dev` and re-run the deploy so canonical, OG and sitemap URLs switch.
+1. **Attaches the domain to the Pages project** through the Cloudflare API. With `CLOUDFLARE_API_TOKEN` and
+   `CLOUDFLARE_ACCOUNT_ID` exported in your shell it calls the API itself; without them it runs the
+   **Connect domain** workflow, which uses the repo secrets you already set, so the token never leaves GitHub.
+2. **Waits until `https://<domain>/` serves the same page as the `pages.dev` address.** If it doesn't yet, it stops
+   with exit code 3 and changes nothing else. Re-run later; every step is safe to repeat.
+3. **Sets `SITE_URL=https://<domain>`** and **re-runs Deploy**, so canonical links, OG tags and the sitemap switch.
+
+What DNS each kind of name needs (the script prints this too; it never edits DNS):
+
+| Domain | DNS |
+| --- | --- |
+| `shailu.is-a.dev` | The is-a.dev file `domains/shailu.json` with `"CNAME": "shailendra-bhosale.pages.dev"`. Live once that PR merges. The Cloudflare dashboard refuses is-a.dev names (Public Suffix List); the API works. |
+| A bought root, e.g. `shailu.dev` | Add it as a site in the **same** Cloudflare account (Free plan) and switch the nameservers at your registrar to Cloudflare's. Once the zone is Active, the script attaches it and Cloudflare creates the record. |
+| A subdomain, e.g. `www.shailu.dev` | `CNAME www -> shailendra-bhosale.pages.dev` at your DNS provider (automatic if the zone is on Cloudflare). |
+
+Undo: `gh variable set SITE_URL -b https://shailendra-bhosale.pages.dev -R shailendrabhosale/portfolio && gh workflow run deploy.yml -R shailendrabhosale/portfolio`.
+
+### is-a.dev request (done by hand)
+
+is-a.dev does not accept AI-generated pull requests, so this step is yours. Add `domains/shailu.json` in a fork of
+`is-a-dev/register`:
+
+```json
+{
+  "owner": { "username": "shailendrabhosale", "email": "shailendraraje2003@gmail.com" },
+  "records": { "CNAME": "shailendra-bhosale.pages.dev" }
+}
+```
+
+and open the PR keeping their template (tick each box only once it is true; the live `pages.dev` link goes between
+the preview markers).
 
 ## Known, accepted
 

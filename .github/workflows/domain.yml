@@ -1,0 +1,40 @@
+name: Connect domain
+
+# Attaches a custom domain to the Cloudflare Pages project using the repo's Cloudflare secrets,
+# so the API token never has to leave GitHub. Started by `npm run domain -- <domain>` (scripts/domain.mjs),
+# or by hand from the Actions tab. It only touches the Pages project's custom domains; it does not
+# change DNS, SITE_URL or deploy anything.
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: Domain to attach, e.g. shailu.is-a.dev
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connect-domain
+  cancel-in-progress: false
+
+jobs:
+  attach:
+    if: ${{ vars.CF_PAGES_PROJECT != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # The input goes through an env var, never straight into the shell line, and the script
+      # validates it before it reaches the API URL.
+      - name: Attach domain to Cloudflare Pages
+        run: node scripts/domain.mjs "$DOMAIN" --cloudflare-only --project "$PROJECT"
+        env:
+          DOMAIN: ${{ inputs.domain }}
+          PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
