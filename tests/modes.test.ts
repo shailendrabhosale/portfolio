@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { describe, expect, it } from 'vitest';
-import { MODES, resolveMode } from '../src/motion/mode';
+import { describe, expect, it, vi } from 'vitest';
+import { MODES, oneAtATime, resolveMode } from '../src/motion/mode';
 import { resolveMotion } from '../src/motion/preference';
 import { bezier } from '../src/motion/logo';
 import { projects } from '../src/data/projects';
@@ -107,5 +107,46 @@ describe('logo', () => {
     expect(v[0]).toBeCloseTo(0, 3);
     expect(v[50]).toBeCloseTo(1, 3);
     for (let i = 1; i < v.length; i++) expect(v[i]!).toBeGreaterThanOrEqual(v[i - 1]!);
+  });
+});
+
+describe('oneAtATime', () => {
+  const setup = () => {
+    let begin = (): void => {};
+    let finish = (): void => {};
+    const start = vi.fn((update: () => void) => {
+      begin = update;
+      return { finished: new Promise<void>((done) => { finish = done; }) };
+    });
+    const seen: string[] = [];
+    const run = oneAtATime(start);
+    return { start, seen, set: (m: string, animated = true) => run(() => seen.push(m), animated), begin: () => begin(), finish: () => finish() };
+  };
+
+  it('never starts a second transition while one runs, and ends on the newest change', async () => {
+    const t = setup();
+    expect(t.set('light')).not.toBeNull();
+    t.set('dark');
+    t.set('neon');
+    expect(t.seen).toEqual([]);
+    t.begin();
+    expect(t.seen).toEqual(['neon']);
+    t.set('terminal');
+    expect(t.seen).toEqual(['neon', 'terminal']);
+    expect(t.start).toHaveBeenCalledTimes(1);
+    t.finish();
+    await Promise.resolve();
+    expect(t.set('light')).not.toBeNull();
+    expect(t.start).toHaveBeenCalledTimes(2);
+  });
+
+  it('a change without animation applies at once, and joins a transition that is about to begin', () => {
+    const t = setup();
+    t.set('dark', false);
+    expect(t.seen).toEqual(['dark']);
+    t.set('light');
+    t.set('neon', false);
+    t.begin();
+    expect(t.seen).toEqual(['dark', 'neon']);
   });
 });

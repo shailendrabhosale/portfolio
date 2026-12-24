@@ -30,21 +30,50 @@ function apply(mode: Mode): void {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/**
+ * Runs one page transition at a time. Overlapping ones crash the tab in Chrome, so a change made
+ * during a transition joins it: the circle that is already growing shows the newest mode.
+ */
+export function oneAtATime<T extends { finished: Promise<unknown> }>(start: (update: () => void) => T) {
+  let latest = (): void => {};
+  let running = false;
+  let open = false; // the browser has taken its picture of the old page, so changes show at once
+  const end = () => { running = false; };
+  return (update: () => void, animated: boolean): T | null => {
+    latest = update;
+    if (running) {
+      if (open) update();
+      return null;
+    }
+    if (!animated) {
+      update();
+      return null;
+    }
+    open = false;
+    const transition = start(() => { open = true; latest(); });
+    running = true;
+    transition.finished.then(end, end);
+    return transition;
+  };
+}
+
+const change = oneAtATime((update) => document.startViewTransition(update));
+
 /** Opens the new mode as a growing circle where the browser supports it; otherwise it just switches. */
-function applyFrom(mode: Mode, origin: Element, animated: boolean): void {
-  if (!animated || !document.startViewTransition) return apply(mode);
+function applyFrom(mode: Mode, origin: Element | null, animated: boolean): void {
+  const transition = change(() => apply(mode), animated && !!origin && 'startViewTransition' in document);
+  if (!transition || !origin) return;
   const r = origin.getBoundingClientRect();
   const x = r.left + r.width / 2;
   const y = r.top + r.height / 2;
   const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  const change = document.startViewTransition(() => apply(mode));
-  change.ready.then(() => {
+  transition.ready.then(() => {
     document.documentElement.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
       { duration: 620, easing: 'cubic-bezier(0.6, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
     );
     pulse(x, y, 1.4);
-  }).catch(() => { /* a newer change replaced this one; the mode itself is applied */ });
+  }).catch(() => { /* the browser skipped the animation, for example in a hidden tab; the mode is applied */ });
 }
 
 export function modeSwitch(animated: () => boolean): void {
@@ -57,7 +86,7 @@ export function modeSwitch(animated: () => boolean): void {
     try { localStorage.setItem(KEY, input.value); } catch { /* lasts for this page view */ }
     applyFrom(input.value, input.closest('label') ?? input, animated());
   });
-  dark.addEventListener('change', () => { if (!isMode(read())) apply(resolveMode(null, dark.matches)); });
+  dark.addEventListener('change', () => { if (!isMode(read())) applyFrom(resolveMode(null, dark.matches), null, false); });
   // The same site open in another tab switches along.
-  window.addEventListener('storage', (e) => { if (e.key === KEY) apply(resolveMode(read(), dark.matches)); });
+  window.addEventListener('storage', (e) => { if (e.key === KEY) applyFrom(resolveMode(read(), dark.matches), null, false); });
 }

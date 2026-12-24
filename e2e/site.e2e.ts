@@ -91,6 +91,24 @@ test('with motion on: the logo builds once per visit and everything reveals', as
   expect(problems).toEqual([]);
 });
 
+test('jumping to the end leaves nothing hidden on the way', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  await expect(page.locator('.m-wait')).not.toHaveCount(0);
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect(page.locator('.m-wait')).toHaveCount(0);
+});
+
+test('switching modes one by one with motion on', async ({ page }) => {
+  const problems = await open(page, { motion: 'on' });
+  await page.getByRole('button', { name: 'Color mode' }).click();
+  for (const mode of [...MODES, 'light'] as const) {
+    await page.locator(`input[value=${mode}]`).evaluate((i: HTMLInputElement) => i.click());
+    await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
+    await page.waitForTimeout(900);
+  }
+  expect(problems).toEqual([]);
+});
+
 test('switching modes with motion on ends in the right mode, even when rushed', async ({ page }) => {
   const problems = await open(page, { motion: 'on' });
   await page.getByRole('button', { name: 'Color mode' }).click();

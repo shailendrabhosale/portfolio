@@ -24,7 +24,9 @@ export function reveal(root: ParentNode, signal: AbortSignal): void {
       }
       el.classList.replace('m-wait', 'm-in');
     }
-  }, { rootMargin: '0px 0px -8% 0px' });
+    // The tall top margin counts everything above the screen as reached. Without it, a block jumped past
+    // between two frames is never reported and stays hidden.
+  }, { rootMargin: '1000000px 0px -8% 0px' });
 
   for (const el of waiting) {
     el.classList.add('m-wait');
