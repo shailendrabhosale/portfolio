@@ -73,10 +73,10 @@
   .ctl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
   .ctl button { font: 600 0.9rem/1.2 var(--body-font); cursor: pointer; }
   .ctl [aria-disabled] { opacity: 0.55; cursor: progress; }
-  .log { font: 0.85rem/1.5 var(--machine); color: var(--ink-2); min-height: 12em; margin-top: 0.8rem; }
+  .log { font: var(--machine-size)/1.5 var(--machine); color: var(--ink-2); min-height: 12em; margin-top: 0.8rem; }
   .log:empty::before { content: 'Press a button and follow the message.'; color: var(--ink-3); }
   .log :global(p:last-child) { color: var(--ink); font-weight: 600; }
-  .sim dl { display: flex; gap: 1.5rem; margin: 0.3rem 0 0; font: 0.85rem/1.5 var(--machine); }
+  .sim dl { display: flex; gap: 1.5rem; margin: 0.3rem 0 0; font: var(--machine-size)/1.5 var(--machine); }
   .sim dl div { display: flex; gap: 0.5rem; }
   .sim dt { color: var(--ink-3); }
   .sim dd { margin: 0; font-weight: 700; }

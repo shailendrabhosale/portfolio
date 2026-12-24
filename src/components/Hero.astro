@@ -32,7 +32,7 @@ const facts = [
     </div>
     <div class="hud" hidden>
       <Command run="route --live" />
-      <p>click any dot, or <button type="button" data-drop>drop a block</button></p>
+      <p>click a dot or <button type="button" data-drop>drop a block</button></p>
       <dl>
         {['stored', 'rerouted', 'resent', 'lost'].map((k) => <div><dt>{k}</dt><dd data-count={k}>000</dd></div>)}
       </dl>
@@ -56,7 +56,7 @@ const facts = [
   .tagline { font-size: clamp(1.25rem, 2.5vw, 1.9rem); line-height: 1.4; letter-spacing: -0.012em; max-width: 25em; }
   .ctas { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: clamp(1.4rem, 3vw, 2rem); }
 
-  .hud { font: 0.8rem/1.5 var(--machine); color: var(--ink-3); margin-bottom: 1.5rem; }
+  .hud { font: var(--machine-size)/1.5 var(--machine); color: var(--ink-3); margin-bottom: 1.5rem; }
   .hud[hidden] { display: none; }
   .hud :global(.cmd) { margin: 0 0 0.15rem; }
   .hud button { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; min-height: 24px; }
@@ -66,21 +66,21 @@ const facts = [
   .hud dd { color: var(--ink); }
 
   /* Phone and tablet: the name ends the first screen, the counters and the facts follow it. */
-  .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.9rem 1.5rem; margin: 0 0 2.5rem; font: 0.8rem/1.55 var(--machine); }
+  .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.9rem 1.5rem; margin: 0 0 2.5rem; font: var(--machine-size)/1.55 var(--machine); }
   .facts div:nth-child(-n + 2) { grid-column: 1 / -1; }
   dt { color: var(--ink-3); }
   dd { margin: 0; }
 
   /* Wide: the facts stand beside the text, the name runs across the bottom, the counters after its last letter. */
-  @media (min-width: 64rem) {
-    .wrap { grid-template: auto 1fr / 1fr 21.5rem; gap: 3rem 4rem; min-height: var(--screen); padding-block: clamp(2.5rem, 7vh, 4rem) 2rem; }
+  @media (min-width: 66rem) {
+    .wrap { grid-template: auto 1fr / 1fr calc(26.1 * var(--machine-size)); gap: 3rem; /* 41 signs of the pixel font */ min-height: var(--screen); padding-block: clamp(2.5rem, 7vh, 4rem) 2rem; }
     .screen { display: contents; }
     h1 { grid-area: 2 / 1 / auto / -1; }
-    .hud { grid-area: 2 / 2; place-self: end; width: 15.5rem; margin: 0; }
+    .hud { grid-area: 2 / 2; place-self: end; width: 27ch; margin: 0; }
     .facts { grid-area: 1 / 2; grid-template-columns: 1fr; gap: 0; margin: 0; align-content: start; align-self: start; }
     /* A readout: name, dots, value */
-    .facts div { display: grid; grid-template-columns: 12ch 1fr; padding-block: 0.3rem; }
-    .facts dt { display: flex; gap: 0.75ch; margin-right: 1ch; text-transform: lowercase; }
+    .facts div { display: grid; grid-template-columns: 11ch 1fr; padding-block: 0.25rem; }
+    .facts dt { display: flex; gap: 0.5ch; margin-right: 0.75ch; text-transform: lowercase; }
     .facts dt::after { content: ''; flex: 1; border-bottom: 2px dotted var(--line); margin-bottom: 0.45em; }
     .facts div:nth-child(-n + 2) { grid-column: auto; }
   }

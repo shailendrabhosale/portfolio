@@ -216,6 +216,23 @@ test('text on the dots has its soft border, text on a surface has none', async (
   for (const at of ['.btn', '.feat .summary', '.card .summary', 'header nav a']) await expect(page.locator(at).first(), at).toHaveCSS('text-shadow', 'none');
 });
 
+test.describe('on a laptop at 150%', () => {
+  test.use({ deviceScaleFactor: 1.5, viewport: { width: 1088, height: 760 } });
+  test('the pixel font sits on whole pixels and the first screen still fits', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'ignores deviceScaleFactor in media queries');
+    await open(page, { motion: 'on' });
+    const size = await page.locator('.cmd').first().evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize) * devicePixelRatio);
+    expect(size).toBeCloseTo(22, 1);
+    const at = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return { hud: box('.hud').left - box('.na-last .na-l:last-child').right, facts: box('.facts').left - box('.tagline').right, name: innerHeight - box('.na').bottom };
+    });
+    expect(at.hud).toBeGreaterThan(0);
+    expect(at.facts).toBeGreaterThan(0);
+    expect(at.name).toBeGreaterThanOrEqual(0);
+  });
+});
+
 test('the machine font loads from the site itself', async ({ page }) => {
   const problems = await open(page, { motion: 'off' });
   await expect.poll(() => page.evaluate(() => document.fonts.check('16px "Departure Mono"'))).toBe(true);
