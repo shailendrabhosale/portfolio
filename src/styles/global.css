@@ -25,7 +25,7 @@ p { margin: 0; }
 ul { margin: 0; padding: 0; }
 a { color: var(--accent); text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 .wrap { width: min(100% - 2.5rem, var(--max)); margin-inline: auto; }
 .section { padding-block: clamp(3.5rem, 8vw, 6rem); border-top: 1px solid var(--line); }
@@ -37,18 +37,17 @@ a:hover { text-decoration-thickness: 2px; }
   color: var(--accent);
   margin-bottom: 0.9rem;
 }
-.section-title { font-size: clamp(1.6rem, 3.2vw, 2.1rem); }
+.section-title { font-size: clamp(1.7rem, 3.6vw, 2.4rem); letter-spacing: -0.025em; }
 .lede { color: var(--ink-2); max-width: 44rem; margin-top: 0.75rem; }
 
-.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; }
-.chips li {
-  font: 500 0.8rem/1 var(--mono);
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: min(var(--radius), 6px);
-  background: var(--surface-2);
-  color: var(--ink-2);
-}
+/* Lists of tools: plain words with a slash between them. */
+.chips { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; list-style: none; font: 500 0.85rem/1.6 var(--mono); color: var(--ink-2); }
+.chips li:not(:last-child)::after { content: '/'; content: '/' / ''; margin-left: 0.6rem; color: var(--ink-3); }
+
+/* Lists of finished things: a small square, like the one in the logo. */
+.ticks { list-style: none; display: grid; gap: 0.55rem; color: var(--ink-2); }
+.ticks li { position: relative; padding-left: 1.35rem; }
+.ticks li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 0.45rem; height: 0.45rem; background: var(--hot); }
 
 .btn {
   display: inline-flex;
@@ -73,6 +72,6 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .skip {
   position: absolute; left: 1rem; top: -4rem; z-index: 50;
-  background: var(--hot); color: var(--hot-ink); padding: 0.6rem 1rem; border-radius: 6px;
+  background: var(--hot); color: var(--hot-ink); padding: 0.6rem 1rem;
 }
 .skip:focus { top: 1rem; }

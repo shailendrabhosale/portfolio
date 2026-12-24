@@ -1,4 +1,5 @@
-/* The name in tiles. --t is one tile; the whole row is 33.4 of them, the longer half 17.4.
+/* The name in tiles. --t is one tile. SHAILENDRA is 33.4 of them wide and BHOSALE 24.6, on the same grid.
+   On a phone the first line splits (17.4) and each line fills the width.
    Positions come from attributes, not style="", because the CSP blocks those. */
 .na { display: block; container-type: inline-size; }
 .na-sheet { position: absolute; }
@@ -6,13 +7,16 @@
 .na-half { display: flex; gap: calc(0.6 * var(--t)); }
 @supports (width: 1cqi) { .na-row { --t: calc(100cqi / 33.4); } }
 @container (max-width: 36rem) {
-  .na-row { --t: calc(100cqi / 17.4); flex-direction: column; gap: calc(0.75 * var(--t)); }
+  .na-row { --t: calc(100cqi / 17.4); flex-direction: column; gap: calc(0.6 * var(--t)); }
+  .na-last { --t: calc(100cqi / 24.6); }
 }
+.na-last { margin-top: calc(0.6 * var(--t)); }
 .na-l { position: relative; flex: none; width: calc(3 * var(--t)); height: calc(3 * var(--t)); }
 .na-l[data-cols='1'] { width: var(--t); }
 .na-row .na-s { --k-size: calc(3 * var(--t)); }
 
 .na-c { position: absolute; top: 0; left: 0; width: var(--t); height: var(--t); clip-path: inset(3%); color: var(--ink); }
+.na-c[data-hot] { color: var(--hot); }
 .na-c[data-at^='1'] { top: var(--t); }
 .na-c[data-at^='2'] { top: calc(2 * var(--t)); }
 .na-c[data-at$='1'] { left: var(--t); }
@@ -33,5 +37,10 @@ html[data-intro] .na .na-x { animation: na-unlit 4s steps(1) backwards; }
 /* In the name the S stays an S: hovering it sends the light instead. */
 .na .kernel:hover .k-s:has(+ .k-b) { transform: none; }
 .na .kernel:hover .k-b { transform: translateX(-106%); }
+
+/* Terminal: a block cursor, one tile big, after the last letter. */
+html[data-mode='terminal'] .na-last::after { content: ''; align-self: end; width: var(--t); height: var(--t); background: var(--hot); }
+html[data-mode='terminal'][data-motion='on'] .na-last::after { animation: caret 1s steps(1) 4; }
+@container (max-width: 36rem) { html[data-mode='terminal'] .na-last::after { display: none; } }
 
 html[data-mode='neon'] .na-row { filter: drop-shadow(0 0 calc(0.45 * var(--t)) color-mix(in srgb, var(--hot) 45%, transparent)); }

@@ -1,62 +1,48 @@
 ---
 import { profile, githubUrl } from '../data/site';
+import { experience } from '../data/experience';
 import { resumeHref } from '../data/resume';
 import NameArt from './NameArt.astro';
-const [first, ...rest] = profile.name.split(' ');
+const [now, ...also] = profile.availability;
+const facts = [
+  { k: 'Status', v: now },
+  { k: 'Start', v: also.map((a, i) => (i ? a.charAt(0).toLowerCase() + a.slice(1) : a)).join(', ') },
+  { k: 'Based in', v: profile.location },
+  { k: 'Experience', v: `${experience.length} internships` },
+  { k: 'Graduated', v: profile.education.year },
+].filter((f) => f.v);
 ---
-<section class="hero" aria-labelledby="hero-title">
+<section class="intro" aria-labelledby="name">
   <div class="wrap">
-    <p class="eyebrow">{profile.role}</p>
-    <h1 id="hero-title"><NameArt after={`${first} `} /><span class="surname">{rest.join(' ')}</span></h1>
-  </div>
-  <div class="wrap grid">
-    <div>
-      <p class="tagline">{profile.tagline}</p>
+    <h1 id="name"><NameArt name={profile.name} /></h1>
+    <div class="say">
+      <div>
+        <p class="eyebrow">{profile.role}</p>
+        <p class="tagline">{profile.tagline}</p>
+      </div>
       <div class="ctas">
         <a class="btn btn-primary" data-magnet href="#work">See my work</a>
         {resumeHref && <a class="btn" data-magnet href={resumeHref}>Download resume</a>}
         <a class="btn" data-magnet href={githubUrl} rel="me noopener">GitHub</a>
       </div>
     </div>
-
-    <aside class="status" data-spot aria-label="Availability">
-      <div class="bar" aria-hidden="true"><span></span><span></span><span></span><code>status.yml</code></div>
-      <dl>
-        <div><dt>role</dt><dd>SDE-1 · backend</dd></div>
-        <div><dt>stack</dt><dd>Java · Spring Boot · PostgreSQL</dd></div>
-        <div><dt>based_in</dt><dd>{profile.location}</dd></div>
-        <div><dt>experience</dt><dd>3 internships</dd></div>
-        <div><dt>graduated</dt><dd>{profile.education.year}</dd></div>
-      </dl>
-      <ul>
-        {profile.availability.map((a) => <li><span class="dot" aria-hidden="true"></span>{a}</li>)}
-      </ul>
-    </aside>
+    <dl class="facts">{facts.map((f) => <div><dt>{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
   </div>
 </section>
 
 <style>
-  .hero { padding-block: clamp(3.5rem, 9vw, 7rem) clamp(3rem, 7vw, 5rem); }
-  .grid { display: grid; gap: 2.5rem; align-items: start; margin-top: 1.6rem; grid-template-columns: 1fr; }
-  @media (min-width: 56rem) { .grid { grid-template-columns: 1.35fr 1fr; } }
-  h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 750; line-height: 1.1; }
-  .surname { display: inline-block; margin-top: 0.45em; }
-  .tagline { font-size: clamp(1.08rem, 2vw, 1.28rem); color: var(--ink-2); max-width: 36rem; }
-  .ctas { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 2rem; }
+  .intro { padding-block: clamp(2.25rem, 6vw, 4.5rem) clamp(2.5rem, 6vw, 4rem); }
+  .say { display: grid; gap: 1.6rem 3rem; margin-top: clamp(1.8rem, 4vw, 2.8rem); }
+  .tagline { font-size: clamp(1.08rem, 2vw, 1.28rem); color: var(--ink-2); max-width: 38rem; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  @media (min-width: 60rem) { .say { grid-template-columns: 1fr auto; align-items: end; } }
 
-  .status {
-    border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
-    font: 0.88rem/1.6 var(--mono);
+  .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.1rem 1.5rem; margin: clamp(2rem, 5vw, 3.2rem) 0 0; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+  .facts div:first-child, .facts div:nth-child(2) { grid-column: 1 / -1; }
+  @media (min-width: 60rem) {
+    .facts { grid-template-columns: 1.5fr 1.9fr 0.7fr 0.9fr 0.7fr; }
+    .facts div:first-child, .facts div:nth-child(2) { grid-column: auto; }
   }
-  .bar { display: flex; gap: 0.4rem; align-items: center; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; background: var(--surface-2); }
-  .bar span { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--line); }
-  .bar code { margin-left: auto; color: var(--ink-3); font-size: 0.78rem; }
-  dl { margin: 0; padding: 1rem 1.1rem 0.4rem; }
-  dl div { display: flex; gap: 0.6rem; }
-  dt { color: var(--ink-3); min-width: 6.5rem; }
-  dt::after { content: ':'; }
-  dd { margin: 0; color: var(--ink); }
-  ul { list-style: none; padding: 0.6rem 1.1rem 1.1rem; display: grid; gap: 0.3rem; }
-  li { display: flex; align-items: center; gap: 0.55rem; color: var(--ink-2); }
-  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+  dt { color: var(--ink-3); font-size: 0.85rem; }
+  dd { margin: 0.1rem 0 0; color: var(--ink); font-weight: 600; }
 </style>

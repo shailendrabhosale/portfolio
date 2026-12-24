@@ -4,8 +4,8 @@ The handoff between sessions, laptop and cloud. Overwrite it, don't append: hist
 
 - **Updated:** 2026-12-24
 - **Works now:** the site is live at shailu.is-a.dev. Pull request #1 (motion, four color modes, Kernel logo, new resume) is merged.
-- **In progress:** branch `headline`: the name SHAILENDRA as animated tiles, lit from the Kernel's square. Waits for Shailu's look at the preview.
-- **Next:** make terminal mode fit on a laptop (two diagram labels run under their boxes, long links wrap mid-word) and swap in the updated resume, `public/Shailendra_Bhosale.pdf`. Then `npm run verify`.
+- **In progress:** branch `headline`: the name as animated tiles, lit from the Kernel's square; logo only in the header; lines instead of boxes across the page. Waits for Shailu's look at the preview.
+- **Next:** swap in the updated resume, `public/Shailendra_Bhosale.pdf`. Then `npm run verify`.
 - **Waiting on:** Shailu's word on the headline.
 - **Not verified:** the color modes on a real phone.
 
@@ -13,4 +13,5 @@ The handoff between sessions, laptop and cloud. Overwrite it, don't append: hist
 | Date | Decision | Why | What it costs |
 |---|---|---|---|
 | 2026-12-24 | The resume keeps its own file name; `/resume.pdf` redirects to it | Recruiters download a file with a name on it | One rule in `_redirects` to keep in step |
-| 2026-12-24 | The headline is SHAILENDRA drawn from the Kernel's tiles, readable (unlit) from the first paint | One visual system; nobody waits for an animation to read the name | About 0.5 KB of JS and 1.4 KB of HTML |
+| 2026-12-24 | The headline is SHAILENDRA over BHOSALE drawn from the Kernel's tiles, readable (unlit) from the first paint | One visual system; nobody waits for an animation to read the name | About 0.5 KB of JS and 1.4 KB of HTML |
+| 2026-12-24 | Square corners, hairlines and plain words instead of boxes, chips and labels above every heading | The tiles are the one loud thing; the rest stays quiet | The status card became a row of facts |

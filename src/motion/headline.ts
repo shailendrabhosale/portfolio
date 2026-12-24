@@ -31,7 +31,10 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   const art = root.querySelector<HTMLElement>('.na');
   const mark = art?.querySelector<HTMLElement>('.kernel');
   if (!art || !mark) return null;
-  const letters = [...art.querySelectorAll('.na-l')].map((l) => [...l.querySelectorAll<HTMLElement>('.na-c')]);
+  // The light runs along both lines at once; the second one starts two letters later.
+  const letters = [...art.querySelectorAll('.na-row')].flatMap((row, line) =>
+    [...row.querySelectorAll('.na-l')].map((l, i) => ({ cells: [...l.querySelectorAll<HTMLElement>('.na-c')], at: (i + 2 * line) * T.letter })));
+  const end = Math.max(...letters.map((l) => l.at));
   const moving = new Map<HTMLElement, () => void>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   let turn = 0;
@@ -61,7 +64,7 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
       cell.dataset['t'] = tile;
       cell.dataset['lit'] = '';
     };
-    if (cover) next.animate([{ color: 'var(--hot)', offset: 0 }, { color: 'var(--ink)' }], { duration: T.cool, easing: 'ease-in' });
+    if (cover && !('hot' in cell.dataset)) next.animate([{ color: 'var(--hot)', offset: 0 }, { color: 'var(--ink)' }], { duration: T.cool, easing: 'ease-in' });
     cell.append(next);
     moving.set(cell, settle);
     runs[0]?.finished.then(settle, () => { /* settled early: motion was switched off */ });
@@ -69,11 +72,11 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
 
   /** One run of the light from the Kernel to the last letter. */
   const run = () => {
-    letters.forEach((cells, i) => later(() => {
+    letters.forEach(({ cells, at }) => later(() => {
       const core = cells.find((c) => 'core' in c.dataset);
       if (core) { heat(core); pulseFrom(core, 0.35); }
       cells.filter((c) => !c.dataset['t']?.endsWith('solid')).forEach((c, k) => later(() => slide(c, nextTile(c.dataset['t'] ?? '')), k * T.tile));
-    }, i * T.letter));
+    }, at));
   };
   const rest = () => later(() => {
     if (seen && !over && !document.hidden) run();
@@ -82,13 +85,13 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
 
   /** First visit: the light fills the unlit letters, then the runs begin. */
   const light = () => {
-    letters.forEach((cells, i) => {
+    letters.forEach(({ cells, at }) => {
       for (const c of cells) {
         const [r = 0, col = 0] = [...(c.dataset['at'] ?? '')].map(Number);
-        later(() => slide(c, c.dataset['t'] ?? '', true), T.lead + i * T.letter + (col + Math.abs(r - 1)) * T.tile);
+        later(() => slide(c, c.dataset['t'] ?? '', true), T.lead + at + (col + Math.abs(r - 1)) * T.tile);
       }
     });
-    later(() => { art.dataset['state'] = 'done'; }, T.lead + letters.length * T.letter + 4 * T.tile + T.cool);
+    later(() => { art.dataset['state'] = 'done'; }, T.lead + end + 4 * T.tile + T.slide + T.cool);
     rest();
   };
 

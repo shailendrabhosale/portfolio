@@ -4,7 +4,6 @@
  */
 export interface Profile {
   name: string;
-  shortName: string;
   role: string;
   tagline: string;
   location: string;
@@ -23,7 +22,6 @@ export interface Profile {
 
 export const profile: Profile = {
   name: 'Shailendra Bhosale',
-  shortName: 'Shailendra',
   role: 'Backend Engineer · Java & Spring Boot',
   tagline:
     'I build backend services that stay correct under retries, reconnects and failures, and I write down why every decision was made.',

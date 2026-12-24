@@ -135,9 +135,9 @@ test('switching modes with motion on ends in the right mode, even when rushed', 
   expect(problems).toEqual([]);
 });
 
-test('the name fits on one row, or on two on a phone, and says what it shows', async ({ page }) => {
+test('the name fits on two rows, or on three on a phone', async ({ page }) => {
   await open(page, { motion: 'off' });
-  for (const [width, rows] of [[320, 2], [390, 2], [820, 1], [1440, 1]] as const) {
+  for (const [width, rows] of [[320, 3], [390, 3], [820, 2], [1440, 2]] as const) {
     await page.setViewportSize({ width, height: 800 });
     const box = await page.evaluate(() => {
       const all = [...document.querySelectorAll('.na-l, .na .kernel')].map((el) => el.getBoundingClientRect());
@@ -147,10 +147,10 @@ test('the name fits on one row, or on two on a phone, and says what it shows', a
         spill: Math.max(...all.map((b) => b.right)) - home.right, slack: home.right - Math.max(...all.map((b) => b.right)),
       };
     });
-    expect(box, `${width}px`).toMatchObject({ rows, letters: 10 });
+    expect(box, `${width}px`).toMatchObject({ rows, letters: 17 });
     expect(box.spill, `${width}px`).toBeLessThan(1);
     expect(box.slack, `${width}px fills the row`).toBeLessThan(2);
-    expect(box.tall, `${width}px`).toBeGreaterThan(40);
+    expect(box.tall, `${width}px`).toBeGreaterThan(30);
   }
 });
 

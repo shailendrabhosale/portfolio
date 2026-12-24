@@ -30,7 +30,7 @@
   --ok: #0b7a5f;
   --warn: #855000;
   --dot-shape: 0;
-  --radius: 4px;
+  --radius: 0px;
   --body-font: var(--sans);
 }
 
@@ -74,7 +74,7 @@
   --ok: #2ce5c0;
   --warn: #f2b45a;
   --dot-shape: 0;
-  --radius: 4px;
+  --radius: 0px;
   --body-font: var(--sans);
 }
 
@@ -96,7 +96,7 @@
   --ok: #c6ff3d;
   --warn: #ffc14d;
   --dot-shape: 0;
-  --radius: 12px;
+  --radius: 4px;
   --body-font: var(--sans);
 }
 
@@ -133,8 +133,8 @@ html[data-mode='terminal'] body::after { /* scanlines */
 }
 html[data-mode='terminal'] :is(h1, h2, h3) { letter-spacing: -0.03em; }
 html[data-mode='terminal'] .section-title::before { content: '$ '; content: '$ ' / ''; color: var(--accent); }
-html[data-mode='terminal'] h1::after { content: '_'; content: '_' / ''; color: var(--accent); }
-html[data-mode='terminal'][data-motion='on'] h1::after { animation: caret 1s steps(1) 4; } /* four blinks, then still */
+html[data-mode='terminal'] h1:not(:has(.na))::after { content: '_'; content: '_' / ''; color: var(--accent); }
+html[data-mode='terminal'][data-motion='on'] h1:not(:has(.na))::after { animation: caret 1s steps(1) 4; } /* four blinks, then still */
 @keyframes caret { 50% { opacity: 0; } }
 @media print { html[data-mode='terminal'] body::after { display: none; } }
 

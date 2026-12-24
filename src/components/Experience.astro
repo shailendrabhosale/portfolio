@@ -5,7 +5,6 @@ const fmt = (ym: string) =>
 ---
 <section id="experience" class="section" aria-labelledby="exp-title">
   <div class="wrap">
-    <p class="eyebrow">Experience</p>
     <h2 id="exp-title" class="section-title">Where I've shipped backend code</h2>
     <ol class="roles">
       {experience.map((r) => (
@@ -13,7 +12,7 @@ const fmt = (ym: string) =>
           <div class="when"><time datetime={r.start}>{fmt(r.start)}</time> – <time datetime={r.end}>{fmt(r.end)}</time></div>
           <div class="body">
             <h3>{r.title} <span class="at">· {r.company}, {r.place}</span></h3>
-            <ul class="pts">{r.points.map((p) => <li>{p}</li>)}</ul>
+            <ul class="pts ticks">{r.points.map((p) => <li>{p}</li>)}</ul>
             <ul class="chips" aria-label="Tech used">{r.stack.map((s) => <li>{s}</li>)}</ul>
           </div>
         </li>
@@ -33,5 +32,6 @@ const fmt = (ym: string) =>
   .body::after { background: var(--hot); transform-origin: top; }
   h3 { font-size: 1.15rem; }
   .at { font-weight: 400; color: var(--ink-2); }
-  .pts { padding-left: 1.1rem; margin: 0.6rem 0 0.9rem; display: grid; gap: 0.35rem; color: var(--ink-2); }
+  .pts { margin: 0.6rem 0 0.9rem; gap: 0.35rem; }
+  .pts li::before { background: var(--ink-3); }
 </style>

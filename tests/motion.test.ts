@@ -3,7 +3,7 @@ import { GridSim, STRIDE, WAVE_SECONDS } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
 import { direction, nextTile } from '../src/motion/headline';
-import { LETTERS, SHEET } from '../src/logo/letters';
+import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
 import { parseHex } from '../src/motion/backdrop';
 import { readFileSync } from 'node:fs';
 
@@ -99,8 +99,10 @@ describe('helpers', () => {
 });
 
 describe('the name in tiles', () => {
+  const LETTERS = [...FIRST_NAME, ...LAST_NAME];
   it('spells the name after its S', () => {
-    expect(LETTERS.map((l) => l.char).join('')).toBe('HAILENDRA');
+    expect(FIRST_NAME.map((l) => l.char).join('')).toBe('HAILENDRA');
+    expect(LAST_NAME.map((l) => l.char).join('')).toBe('BHOSALE');
   });
   it('gives every letter one light, tiles inside its grid and no tile twice', () => {
     for (const { char, cols, cells } of LETTERS) {
