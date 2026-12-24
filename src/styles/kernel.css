@@ -14,6 +14,9 @@
 .k-i { fill: var(--ink); }
 .k-hot { fill: var(--hot); }
 
+/* High-contrast settings drop background colors, which would leave a hole in the middle. */
+.k-core { forced-color-adjust: none; }
+
 /* While it builds, sliding lanes stand in for the finished tiles. */
 .kernel:not([data-state='done']) .k-lane { will-change: transform; }
 .kernel[data-state='building'] :is(.k-s, .k-b) { visibility: hidden; }

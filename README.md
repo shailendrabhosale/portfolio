@@ -8,6 +8,7 @@ deployed to Cloudflare Pages from GitHub Actions.
 | Types (`astro check`) | CI + deploy |
 | Content rules (Vitest: one featured project, https only, no placeholders) | `tests/data.test.ts` |
 | Output rules (meta/OG/canonical, no inline or third-party script, no inline style, anchors resolve, one `<h1>`, size budgets) | `scripts/check-dist.mjs`, runs after every build |
+| Browsers: Chrome, Firefox, Safari, Android and iPhone sizes, four modes, axe, no-JS, under the real CSP | `e2e/`, CI; screenshots are saved on each run |
 | Lighthouse: performance ≥ 0.95, accessibility and SEO = 1.00 | `lighthouserc.json`, CI |
 
 ## Color modes

@@ -1,11 +1,13 @@
 ---
 import '../styles/kernel.css';
 import { LEFT, TILES, flat, flatB } from '../logo/tiles';
-interface Props { play?: 'load' | 'view'; label?: string; class?: string }
-const { play, label, class: cls } = Astro.props;
+import type { HTMLAttributes } from 'astro/types';
+interface Props extends HTMLAttributes<'span'> { play?: 'load' | 'view'; label?: string }
+// ...rest carries the parent's style scope; without it, sizes set by a parent are ignored.
+const { play, label, class: cls, ...rest } = Astro.props;
 ---
 {/* The finished logo is plain markup, so it shows without JavaScript. motion/logo.ts animates it. */}
-<span class:list={['kernel', cls]} data-state="done" data-play={play}
+<span {...rest} class:list={['kernel', cls]} data-state="done" data-play={play}
   role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
   {TILES.map((id) => (
     <span class="k-cell" data-id={id}>

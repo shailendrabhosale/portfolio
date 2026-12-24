@@ -54,6 +54,7 @@ import MotionToggle from './MotionToggle.astro';
   input { appearance: none; position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
   label:has(:checked)::after { content: '✓'; content: '✓' / ''; margin-left: auto; color: var(--accent); }
   .swatches { display: inline-flex; gap: 4px; }
+  .chip4 i, .swatches i { forced-color-adjust: none; }
   .swatches i { width: 12px; height: 12px; border-radius: min(var(--radius), 50%); background: var(--hot); }
   .swatches i:nth-child(2) { background: var(--spark); }
   .swatches i:nth-child(3) { background: var(--ink); }

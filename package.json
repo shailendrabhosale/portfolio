@@ -14,6 +14,7 @@
     "test": "vitest run",
     "og": "python3 scripts/make-og.py",
     "lhci": "lhci autorun",
+    "e2e": "playwright test",
     "domain": "node scripts/domain.mjs",
     "verify": "npm run check && npm test && npm run build"
   },
@@ -23,8 +24,13 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
     "@lhci/cli": "0.17.0",
+    "@playwright/test": "1.65.2",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "playwright-core": "1.65.2"
   }
 }

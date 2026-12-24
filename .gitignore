@@ -7,3 +7,6 @@ dist/
 .wrangler/
 *.log
 .DS_Store
+shots/
+test-results/
+playwright-report/
