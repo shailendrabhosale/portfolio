@@ -6,7 +6,7 @@ const links = [
   profile.email ? { label: 'Email', value: profile.email, href: `mailto:${profile.email}` } : null,
   profile.linkedin ? { label: 'LinkedIn', value: profile.linkedin.replace(/^https:\/\/(www\.)?/, ''), href: profile.linkedin } : null,
   { label: 'GitHub', value: `github.com/${profile.githubUser}`, href: githubUrl },
-  resumeHref ? { label: 'Résumé', value: 'PDF, one page', href: resumeHref } : null,
+  resumeHref ? { label: 'Resume', value: 'PDF, one page', href: resumeHref } : null,
 ].filter((l): l is { label: string; value: string; href: string } => l !== null);
 ---
 <section id="contact" class="section" aria-labelledby="contact-title">
