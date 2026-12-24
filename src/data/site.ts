@@ -29,7 +29,7 @@ export const profile: Profile = {
     'I build backend services that stay correct under retries, reconnects and failures, and I write down why every decision was made.',
   location: 'India',
   githubUser: 'shailendrabhosale',
-  email: 'shailendraraje2003@gmail.com',
+  email: 'shailu.codes@gmail.com',
   linkedin: 'https://www.linkedin.com/in/shailendrabhosale',
   resumePath: '/Shailendra_Bhosale.pdf',
   availability: ['Open to SDE-1 / backend roles', 'Immediate joiner', 'Open to relocate anywhere'],
