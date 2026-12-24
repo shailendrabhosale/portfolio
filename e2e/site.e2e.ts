@@ -154,6 +154,22 @@ test('the name fits on two rows, or on three on a phone', async ({ page }) => {
   }
 });
 
+test('the name closes the first screen, far from the logo in the corner', async ({ page }) => {
+  await open(page, { motion: 'off' });
+  for (const [width, height] of [[1440, 900], [1366, 660], [390, 700]] as const) {
+    await page.setViewportSize({ width, height });
+    const at = await page.evaluate(() => {
+      const y = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return { gap: innerHeight - y('.na').bottom, fromLogo: y('.na').top - y('.brand').bottom, fromText: y('.na').top - y('.ctas').bottom, work: y('#work').top - y('.na').bottom };
+    });
+    expect(at.gap, `${width}x${height}: on screen, at the bottom`).toBeGreaterThanOrEqual(0);
+    expect(at.gap, `${width}x${height}: on screen, at the bottom`).toBeLessThan(48);
+    expect(at.fromLogo, `${width}x${height}`).toBeGreaterThan(200);
+    expect(at.fromText, `${width}x${height}`).toBeGreaterThan(24);
+    expect(at.work, `${width}x${height}`).toBeGreaterThan(0);
+  }
+});
+
 test('pointing at the name slides new tiles in and cleans up after itself', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a pointer');
   const problems = await open(page, { motion: 'on' });

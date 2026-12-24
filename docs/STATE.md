@@ -14,4 +14,5 @@ The handoff between sessions, laptop and cloud. Overwrite it, don't append: hist
 |---|---|---|---|
 | 2026-12-24 | The resume keeps its own file name; `/resume.pdf` redirects to it | Recruiters download a file with a name on it | One rule in `_redirects` to keep in step |
 | 2026-12-24 | The headline is SHAILENDRA over BHOSALE drawn from the Kernel's tiles, readable (unlit) from the first paint | One visual system; nobody waits for an animation to read the name | About 0.5 KB of JS and 1.4 KB of HTML |
-| 2026-12-24 | Square corners, hairlines and plain words instead of boxes, chips and labels above every heading | The tiles are the one loud thing; the rest stays quiet | The status card became a row of facts |
+| 2026-12-24 | Square corners, hairlines and plain words instead of boxes, chips and labels above every heading | The tiles are the one loud thing; the rest stays quiet | The status card became a short list of facts |
+| 2026-12-24 | The name runs along the bottom of the first screen, not under the logo | The logo is its S; side by side they compete | The first screen is one viewport tall |
