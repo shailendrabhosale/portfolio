@@ -11,6 +11,7 @@ const COUPLING = 190;      // pull between neighbours: makes a push travel like 
 const VISCOSITY = 0.8;
 const RADIUS = 150;        // pointer reach, px
 const TRAVEL = 650;        // ripple speed, px/s
+export const WAVE_SECONDS = 1.2;
 
 const smoother = (t: number): number => {
   const x = Math.min(1, Math.max(0, t));
@@ -36,7 +37,7 @@ export class GridSim {
   #force = new Float32Array(0);
   #next = new Float32Array(0);
   #shocks: Shock[] = [];
-  #intro = Infinity; // seconds since the intro sweep began
+  #wave = { x: 0, y: 0, age: Infinity }; // the light that runs out from the logo
   #reach = 1;
 
   resize(width: number, height: number): void {
@@ -61,7 +62,8 @@ export class GridSim {
     this.#write();
   }
 
-  playIntro(): void { this.#intro = 0; }
+  /** One ring of light across the whole screen. It lights dots up and moves none of them. */
+  wave(x: number, y: number): void { this.#wave = { x, y, age: 0 }; }
 
   shock(x: number, y: number, power = 1): void {
     this.#shocks.push({ x, y, age: 0, power, radius: 200 + 160 * power });
@@ -139,14 +141,14 @@ export class GridSim {
     this.wind *= fade;
     const want = p.inside ? 1 : 0;
     p.presence += (want - p.presence) * (1 - Math.exp(-dt / 0.2));
-    this.#intro += dt;
+    this.#wave.age += dt;
     this.#write();
     return !this.#settled(want);
   }
 
   #settled(want: number): boolean {
     const p = this.pointer;
-    if (this.#shocks.length || this.#introRunning()) return false;
+    if (this.#shocks.length || this.#waving()) return false;
     if (Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(this.wind) > 1 || Math.abs(want - p.presence) > 0.002) return false;
     for (let k = 0; k < this.#off.length; k++) {
       if (Math.abs(this.#off[k]!) > 0.02 || Math.abs(this.#vel[k]!) > 0.5) return false;
@@ -154,13 +156,14 @@ export class GridSim {
     return true;
   }
 
-  #introRunning(): boolean { return this.#intro < 1.5; }
+  #waving(): boolean { return this.#wave.age < WAVE_SECONDS; }
 
   #write(): void {
     const p = this.pointer;
     const out = this.instances;
-    const intro = this.#introRunning();
-    const front = this.#intro * this.#reach * 0.85;
+    const waving = this.#waving();
+    const band = this.cell * 5;
+    const front = (this.#wave.age / WAVE_SECONDS) * (this.#reach + band);
     for (let i = 0; i < this.count; i++) {
       const k = i * 2, t = i * STRIDE;
       const x = this.#rest[k]! + this.#off[k]!, y = this.#rest[k + 1]! + this.#off[k + 1]!;
@@ -170,13 +173,11 @@ export class GridSim {
         const d = Math.hypot(x - p.x, y - p.y);
         if (d < RADIUS) energy = Math.max(energy, smoother(1 - d / RADIUS) * 0.4 * p.presence);
       }
-      let scale = 1;
-      if (intro) {
-        const seen = Math.min(1, Math.max(0, (front - Math.hypot(this.#rest[k]!, this.#rest[k + 1]!)) / (this.cell * 5)));
-        scale = seen;
-        energy = Math.max(energy, Math.sin(seen * Math.PI) * 0.7);
+      if (waving) {
+        const passed = (front - Math.hypot(this.#rest[k]! - this.#wave.x, this.#rest[k + 1]! - this.#wave.y)) / band;
+        if (passed > 0 && passed < 1) energy = Math.max(energy, Math.sin(passed * Math.PI) * 0.7);
       }
-      out[t] = x; out[t + 1] = y; out[t + 2] = vx; out[t + 3] = vy; out[t + 4] = energy; out[t + 5] = scale;
+      out[t] = x; out[t + 1] = y; out[t + 2] = vx; out[t + 3] = vy; out[t + 4] = energy; out[t + 5] = 1;
     }
   }
 }

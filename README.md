@@ -32,11 +32,14 @@ It plays once per visit in the header, once in the contact section, and slides f
 | Effect | File |
 |---|---|
 | Dot grid that reacts to pointer, clicks, scrolling and the diagram | `backdrop.ts`, `grid-sim.ts` |
-| Name decode | `decode.ts` |
+| Name decode, on hover only | `decode.ts` |
 | Blocks rising in on first view | `reveal.ts` |
 | Light on cards, magnetic buttons (mouse only) | `pointer.ts` |
 | ChatConnect "send a message" simulation | `flow-model.ts`, `flow.ts` |
 | Scroll progress and experience timeline (CSS only) | `src/styles/motion.css` |
+
+On a first visit the logo builds (3.7 s), then light runs out from it across the grid (1.2 s). Later visits get only the light.
+Text is readable from the first paint, and nothing else plays by itself.
 
 Rules: no inline `<style>`, `style=""` in markup, or third-party script, because the CSP blocks them silently.
 Setting `element.style` from a script is fine. Sources and licence: `src/motion/NOTICE.md`.

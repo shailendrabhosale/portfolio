@@ -148,7 +148,6 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
 
   if (!live) return;
 
-  sim.playIntro();
   let stamp = 0;
   const p = sim.pointer;
   addEventListener('pointermove', (e) => {
@@ -181,7 +180,11 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
     time = now;
     wake();
   }, { passive: true, signal });
-  onPulse(({ x, y, power }) => { sim.shock(x, y, power); wake(); }, signal);
+  onPulse(({ x, y, power, wave }) => {
+    if (wave) sim.wave(x, y);
+    sim.shock(x, y, power);
+    wake();
+  }, signal);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake();
   }, { signal });

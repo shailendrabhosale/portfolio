@@ -1,7 +1,7 @@
 /**
- * Name decodes from random glyphs, after React Bits' DecryptedText (see NOTICE.md).
- * The real text paints first, so LCP is untouched; each glyph keeps its measured
- * width, so nothing reflows; screen readers get the real name throughout.
+ * The name decodes from random glyphs on hover, after React Bits' DecryptedText (see NOTICE.md).
+ * Not on load: that moment belongs to the logo, and the name should be readable at once. Each glyph
+ * keeps its measured width, so nothing reflows; screen readers get the real name throughout.
  */
 const POOL = 'abcdefghijklmnopqrstuvwxyz0123456789{}<>/=+*#';
 
@@ -77,6 +77,5 @@ export function decode(el: HTMLElement, signal: AbortSignal): void {
   };
 
   signal.addEventListener('abort', restore, { once: true });
-  play();
   if (matchMedia('(hover: hover)').matches) el.addEventListener('pointerenter', play, { signal });
 }

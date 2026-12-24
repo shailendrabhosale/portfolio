@@ -73,6 +73,7 @@ test('with motion on: the logo builds once per visit and everything reveals', as
   const problems = await open(page, { motion: 'on' });
   const logo = page.locator('.brand .kernel');
   await expect(logo).toHaveAttribute('data-state', 'building');
+  await expect(page.locator('h1 [aria-hidden]'), 'the name stays readable while the logo builds').toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shailendra Bhosale');
   await expect(logo).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
   await expect(logo.locator('.k-lane')).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { ARMS, CENTRE, GAP, ROUND, lanes, range, round2, type TileId } from '../logo/tiles';
-import { pulseFrom } from './pulse';
+import { pulseFrom, waveFrom } from './pulse';
 
 /** Timing from the "Kernel logo motion" design, in milliseconds. Every duration lives here. */
 const T = {
@@ -99,7 +99,8 @@ function build(root: HTMLElement) {
       await blink.finished;
       for (const a of parts) a.play();
       await Promise.all(parts.map((a) => a.finished));
-      pulseFrom(core, 0.9);
+      if (root.dataset['play'] === 'load') waveFrom(core);
+      else pulseFrom(core, 0.9);
     } catch { return; /* cancelled: motion was switched off */ }
     finish();
   };

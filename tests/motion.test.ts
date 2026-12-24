@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GridSim, STRIDE } from '../src/motion/grid-sim';
+import { GridSim, STRIDE, WAVE_SECONDS } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
 import { frameText } from '../src/motion/decode';
@@ -57,12 +57,29 @@ describe('dot grid', () => {
   it('comes to rest after a hard shake, so drawing can stop', () => {
     const sim = new GridSim();
     sim.resize(1440, 900);
-    sim.playIntro();
+    sim.wave(20, 20);
     for (let i = 0; i < 6; i++) sim.shock(700, 400, 1);
     sim.wind = 9000;
     Object.assign(sim.pointer, { x: 600, y: 400, vx: 6000, vy: -4000, inside: true });
     expect(settle(sim, 8)).not.toBeNull();
     expect(sim.instances.every(Number.isFinite)).toBe(true);
+  });
+  it('sends light from the logo to the far corner without moving a dot', () => {
+    const sim = new GridSim();
+    sim.resize(1440, 900);
+    const still = sim.instances.slice();
+    sim.wave(40, 30);
+    const lit = new Set<number>();
+    for (let t = 0; t < WAVE_SECONDS; t += 1 / 60) {
+      sim.step(1 / 60);
+      for (let i = 0; i < sim.count; i++) {
+        if (sim.instances[i * STRIDE + 4]! > 0.3) lit.add(i);
+        expect(sim.instances[i * STRIDE]).toBe(still[i * STRIDE]);
+      }
+    }
+    expect(lit.has(0)).toBe(true);
+    expect(lit.has(sim.count - 1)).toBe(true);
+    expect(sim.step(1 / 60)).toBe(false);
   });
   it('stays stable on dropped frames', () => {
     const sim = new GridSim();
