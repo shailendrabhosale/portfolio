@@ -1,170 +1,154 @@
+import { path as tilePath } from '../logo/shapes';
 import type { Arena, ArenaEvent, Point, Runner } from './arena-model';
 
-/** Paints the arena on a 2D canvas: a floor seen in perspective, walls of light with their reflection,
- *  blocks with the logo's stripes. The near edge is the name's own grid. Everything here is plain math on a context. */
+/** Paints the messages on a 2D canvas over the page's dots, seen from straight above: walls of light with a little
+ *  height, blocks that are tiles of the logo, and the grid itself, which only shows where light falls on it. */
 export type Rgb = readonly [number, number, number];
 export interface Look { floor: Rgb; line: Rgb; ink: Rgb; out: Rgb; back: Rgb }
-export interface Spark { u: number; z: number; h: number; vu: number; vz: number; vh: number; age: number; color: Rgb }
+export interface Spark { x: number; y: number; vx: number; vy: number; age: number; color: Rgb }
 export interface Ring extends Point { age: number; color: Rgb; reach: number }
 export interface Scene { arena: Arena; sparks: Spark[]; rings: Ring[] }
+/** Where dot (0, 0) is on the canvas, and how far apart the dots are. */
+export interface Board { w: number; h: number; cell: number; x0: number; y0: number }
 
-const FAR = 0.5;         // size of the far edge against the near one
-const WALL = 0.56;       // heights, in tiles
-const BLOCK = 0.72;
-export const RING = 0.9; // seconds
-export const SPARK = 0.95;
-
-export interface View { w: number; h: number; tile: number; cols: number; rows: number; horizon: number; k: number }
-
-/** `letter` is one tile of the name in pixels; the floor takes the same rhythm and ends flush with the name. */
-export function view(w: number, h: number, letter: number): View {
-  const cols = Math.max(8, Math.floor(w / letter + 0.05));
-  const tile = w / cols;
-  const top = tile * (WALL + 0.35) * FAR + 5; // room for a runner on the last row
-  const horizon = (top - h * FAR) / (1 - FAR);
-  // Rows as deep as they need to be for the cells to look like squares lying down.
-  const rows = Math.min(11, Math.max(4, Math.round((h - top) / (tile * 0.62))));
-  return { w, h, tile, cols, rows, horizon, k: (1 / FAR - 1) / rows };
-}
-export const scale = (v: View, z: number): number => 1 / (1 + z * v.k);
-export function project(v: View, u: number, z: number, up = 0): readonly [number, number] {
-  const s = scale(v, z);
-  return [v.w / 2 + (u * v.tile - v.w / 2) * s, v.horizon + (v.h - 2 - v.horizon) * s - up * v.tile * s];
-}
-/** From a point on the canvas back to the floor. */
-export function unproject(v: View, x: number, y: number): Point {
-  const s = Math.max(0.05, (y - v.horizon) / (v.h - 2 - v.horizon));
-  return { u: ((x - v.w / 2) / s + v.w / 2) / v.tile, z: (1 / s - 1) / v.k };
-}
+const RING = 0.8; // seconds
+const SPARK = 0.8;
+const TILES = ['lines', 'dots', 'solid'] as const;
+const SHAPES = ['sq', 'tl', 'br', 'up', 'tr', 'bl'] as const;
 
 const css = (c: Rgb, a = 1) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a.toFixed(3)})`;
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * t)) as unknown as Rgb;
 const settle = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
-export function draw(g: CanvasRenderingContext2D, v: View, look: Look, { arena, sparks, rings }: Scene): void {
-  const at = (u: number, z: number, up = 0) => project(v, u, z, up);
-  const shape = (points: readonly (readonly [number, number])[]) => {
+/** The dot nearest to a place on the canvas. */
+export const nearest = (b: Board, x: number, y: number): Point => ({ u: Math.round((x - b.x0) / b.cell), z: Math.round((y - b.y0) / b.cell) });
+
+const cut = new Map<string, Path2D>();
+const tile = (u: number, z: number): Path2D => {
+  const id = `${SHAPES[(u * 7 + z * 3) % 6]!}-${TILES[(u + z * 5) % 3]!}`;
+  let p = cut.get(id);
+  if (!p) {
+    const [shape, fill] = id.split('-') as [(typeof SHAPES)[number], (typeof TILES)[number]];
+    cut.set(id, (p = new Path2D(tilePath(shape, fill))));
+  }
+  return p;
+};
+
+export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena, sparks, rings }: Scene): void {
+  const { cell } = b;
+  const tall = cell * 0.42; // height of a wall
+  const x = (u: number) => b.x0 + u * cell, y = (z: number) => b.y0 + z * cell;
+  g.clearRect(0, 0, b.w, b.h);
+
+  /** Grid lines that fade with the distance from a light. */
+  const lit = (cx: number, cy: number, reach: number, color: Rgb, a: number) => {
+    const fade = g.createRadialGradient(cx, cy, 0, cx, cy, reach);
+    fade.addColorStop(0, css(color, a));
+    fade.addColorStop(1, css(color, 0));
     g.beginPath();
-    points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    for (let u = Math.ceil((cx - reach - b.x0) / cell); x(u) < cx + reach; u++) { g.moveTo(x(u), cy - reach); g.lineTo(x(u), cy + reach); }
+    for (let z = Math.ceil((cy - reach - b.y0) / cell); y(z) < cy + reach; z++) { g.moveTo(cx - reach, y(z)); g.lineTo(cx + reach, y(z)); }
+    g.strokeStyle = fade;
+    g.lineWidth = 1;
+    g.stroke();
   };
-  const face = (points: readonly (readonly [number, number])[], fill: string | CanvasGradient) => { shape(points); g.closePath(); g.fillStyle = fill; g.fill(); };
-  const line = (a: readonly [number, number], b: readonly [number, number], color: string, width: number) => { shape([a, b]); g.strokeStyle = color; g.lineWidth = width; g.stroke(); };
-  const { cols, rows, tile } = v;
-  g.clearRect(0, 0, v.w, v.h);
-  g.lineCap = 'butt';
-
-  // Floor: covers the dot grid, a little light at the far edge.
-  const far = at(0, rows)[1];
-  const ground = g.createLinearGradient(0, far, 0, v.h);
-  ground.addColorStop(0, css(mix(look.floor, look.out, 0.1), 0.95));
-  ground.addColorStop(0.45, css(look.floor, 0.92));
-  ground.addColorStop(1, css(look.floor, 0.8));
-  face([at(0, 0), at(cols, 0), at(cols, rows), at(0, rows)], ground);
-  for (let u = 1; u < cols; u++) line(at(u, 0), at(u, rows), css(look.line, u % 3 ? 0.55 : 1), 1);
-  for (let z = 1; z < rows; z++) line(at(0, z), at(cols, z), css(look.line, 0.75), 1);
-
-  g.save();
-  shape([at(0, 0), at(cols, 0), at(cols, rows), at(0, rows)]);
-  g.clip();
+  const heads = arena.runners.filter((r) => r.state === 'run').map((r) => ({ r, at: arena.head(r), color: r.dir === 1 ? look.out : look.back }));
+  for (const { at, color } of heads) lit(x(at.u), y(at.z), cell * 5.5, color, 0.5);
   for (const r of rings) {
-    const t = r.age / RING, d = settle(t) * r.reach;
-    shape([at(r.u - d, r.z), at(r.u, r.z - d * 0.8), at(r.u + d, r.z), at(r.u, r.z + d * 0.8)]);
-    g.closePath();
-    g.strokeStyle = css(r.color, 0.9 * (1 - t) ** 2);
+    const t = r.age / RING;
+    lit(x(r.u), y(r.z), cell * r.reach * (0.4 + 0.6 * settle(t)), r.color, 0.7 * (1 - t));
+    const d = cell * r.reach * settle(t);
+    g.strokeStyle = css(r.color, 0.8 * (1 - t) ** 2);
     g.lineWidth = 1.5;
-    g.stroke();
-  }
-  g.restore();
-
-  // Frame: the near edge is the brightest, the far one glows.
-  line(at(0, 0), at(0, rows), css(look.ink, 0.35), 1);
-  line(at(cols, 0), at(cols, rows), css(look.ink, 0.35), 1);
-  line(at(0, 0), at(cols, 0), css(look.ink, 0.5), 1);
-  for (const [w, a] of [[7, 0.08], [3, 0.18], [1, 0.9]] as const) {
-    const glow = g.createLinearGradient(at(0, rows)[0], 0, at(cols, rows)[0], 0);
-    glow.addColorStop(0, css(look.out, a));
-    glow.addColorStop(1, css(look.back, a));
-    shape([at(0, rows), at(cols, rows)]);
-    g.strokeStyle = glow;
-    g.lineWidth = w;
-    g.stroke();
+    g.strokeRect(x(r.u) - d / 2, y(r.z) - d / 2, d, d);
   }
 
-  // Everything that stands up, far to near.
-  const standing: { z: number; paint: () => void }[] = [];
   for (const r of arena.runners) wall(r);
-  for (const b of arena.blocks) standing.push({ z: b.z - 0.01, paint: () => block(b.u, b.z, settle(b.age / 0.45) * settle((b.life - b.age) / 0.3)) });
-  for (const s of sparks) standing.push({ z: s.z, paint: () => {
-    const [x, y] = at(s.u, s.z, s.h), size = Math.max(1.5, tile * 0.13 * scale(v, s.z));
+
+  for (const k of arena.blocks) {
+    const up = settle(k.age / 0.3) * settle((k.life - k.age) / 0.3), size = cell * 1.06 * up;
+    g.save();
+    g.translate(x(k.u) - size / 2, y(k.z) - size / 2 - tall * 0.5 * up);
+    g.fillStyle = css(look.floor);
+    g.fillRect(-2, -2, size + 4, size + 4 + tall * up);
+    g.fillStyle = css(mix(look.floor, look.ink, 0.32)); // its front, in shade
+    g.fillRect(size * 0.03, size, size * 0.94, tall * up);
+    g.scale(size / 100, size / 100);
+    g.fillStyle = css(look.ink);
+    g.fill(tile(k.u, k.z));
+    g.restore();
+  }
+
+  // The message: the logo's square.
+  for (const { at, color } of heads) {
+    const s = cell * 0.62, cx = x(at.u), cy = y(at.z) - tall / 2, reach = cell * 2.6;
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, reach);
+    glow.addColorStop(0, css(color, 0.5));
+    glow.addColorStop(0.35, css(color, 0.15));
+    glow.addColorStop(1, css(color, 0));
+    g.fillStyle = glow;
+    g.fillRect(cx - reach, cy - reach, 2 * reach, 2 * reach);
+    g.fillStyle = css(mix(color, look.floor, 0.35));
+    g.fillRect(cx - s / 2, cy + s / 2 - 1, s, tall * 0.7);
+    g.fillStyle = css(mix(color, look.ink, 0.35));
+    g.fillRect(cx - s / 2, cy - s / 2, s, s);
+  }
+  for (const s of sparks) {
+    const size = cell * 0.2 * (1 - s.age / SPARK) + 1;
     g.fillStyle = css(s.color, 1 - s.age / SPARK);
-    g.fillRect(x - size / 2, y - size / 2, size, size);
-  } });
-  for (const s of standing.sort((a, b) => b.z - a.z)) s.paint();
+    g.fillRect(b.x0 + s.x * cell - size / 2, b.y0 + s.y * cell - size / 2, size, size);
+  }
 
   function wall(r: Runner): void {
     const color = r.dir === 1 ? look.out : look.back;
     const last = Math.min(r.at, r.path.length - 1);
-    const gone = r.state === 'dead' ? 1 - r.tail / r.path.length : 1;
-    for (let i = Math.floor(r.tail); i < last; i++) {
-      const a = r.path[i]!, next = r.path[i + 1];
-      if (!next) break;
-      const part = Math.min(1, last - i), from = Math.max(0, r.tail - i);
-      const p = { u: a.u + (next.u - a.u) * from, z: a.z + (next.z - a.z) * from };
-      const q = { u: a.u + (next.u - a.u) * part, z: a.z + (next.z - a.z) * part };
-      const near = Math.exp(-(last - i) / 7) * (r.state === 'run' ? 1 : 0); // hot behind the head
-      const bright = (0.62 + 0.38 * near) * gone;
-      standing.push({ z: Math.min(p.z, q.z), paint: () => {
-        const a0 = at(p.u, p.z), b0 = at(q.u, q.z), a1 = at(p.u, p.z, WALL), b1 = at(q.u, q.z, WALL);
-        const sheet = g.createLinearGradient(0, Math.min(a1[1], b1[1]), 0, Math.max(a0[1], b0[1]));
-        sheet.addColorStop(0, css(color, 0.55 * bright));
-        sheet.addColorStop(1, css(color, 0.1 * bright));
-        face([a0, b0, b1, a1], sheet);
-        const mirror = g.createLinearGradient(0, Math.min(a0[1], b0[1]), 0, Math.max(a0[1], b0[1]) + tile * 0.34);
-        mirror.addColorStop(0, css(color, 0.2 * bright));
-        mirror.addColorStop(1, css(color, 0));
-        face([a0, b0, at(q.u, q.z, -0.36), at(p.u, p.z, -0.36)], mirror);
-        line(a1, b1, css(color, 0.13 * bright), 8 * scale(v, p.z));
-        line(a1, b1, css(color, 0.3 * bright), 4 * scale(v, p.z));
-        g.lineCap = 'square'; // opaque, or the joints would show
-        line(a1, b1, css(mix(look.floor, mix(color, look.ink, 0.55 * near), bright)), 1.6);
-        line(a0, b0, css(color, 0.6 * bright), 1);
-        g.lineCap = 'butt';
-      } });
+    const fade = r.state === 'dead' ? 1 - r.tail / Math.max(1, r.path.length) : 1;
+    // Straight stretches, from the tail to the head; the first and the last one reach past the edge of the screen.
+    const stops: Point[] = [];
+    const place = (t: number): Point => {
+      const i = Math.min(Math.floor(t), r.path.length - 1), a = r.path[i], n = r.path[i + 1] ?? a;
+      return a && n ? { u: a.u + (n.u - a.u) * (t - i), z: a.z + (n.z - a.z) * (t - i) } : { u: 0, z: 0 };
+    };
+    if (last <= r.tail || !r.path.length) return;
+    stops.push(place(r.tail));
+    for (let i = Math.floor(r.tail) + 1; i < last; i++) {
+      const p = r.path[i - 1]!, q = r.path[i]!, n = r.path[i + 1];
+      if (n && (n.u - q.u !== q.u - p.u || n.z - q.z !== q.z - p.z)) stops.push(q);
     }
-    if (r.state !== 'run') return;
-    const h = arena.head(r), n = r.path.at(-1)!, b = r.path.at(-2)!;
-    const du = Math.sign(n.u - b.u), dz = Math.sign(n.z - b.z);
-    standing.push({ z: h.z - 0.02, paint: () => {
-      const s = scale(v, h.z), [x, y] = at(h.u, h.z, WALL / 2), reach = tile * 1.7 * s;
-      const pool = g.createRadialGradient(x, y, 0, x, y, reach);
-      pool.addColorStop(0, css(color, 0.5));
-      pool.addColorStop(0.35, css(color, 0.16));
-      pool.addColorStop(1, css(color, 0));
-      g.fillStyle = pool;
-      g.fillRect(x - reach, y - reach, 2 * reach, 2 * reach);
-      const beam = at(h.u + du * 2.2, h.z + dz), foot = at(h.u, h.z);
-      const light = g.createLinearGradient(foot[0], foot[1], beam[0], beam[1]);
-      light.addColorStop(0, css(color, 0.8));
-      light.addColorStop(1, css(color, 0));
-      shape([foot, beam]);
-      g.strokeStyle = light;
-      g.lineWidth = 1.5;
+    stops.push(place(last));
+    if (r.tail === 0) stops.unshift({ u: stops[0]!.u - r.dir * 2, z: stops[0]!.z });
+    if (r.state === 'done') stops.push({ u: stops.at(-1)!.u + r.dir * 2, z: stops.at(-1)!.z });
+    const top = () => { g.beginPath(); stops.forEach((p, i) => (i ? g.lineTo(x(p.u), y(p.z) - tall) : g.moveTo(x(p.u), y(p.z) - tall))); };
+    // The sheet of light under the bright edge
+    const sheet = (a: number) => {
+      for (let i = 1; i < stops.length; i++) {
+        const p = stops[i - 1]!, q = stops[i]!;
+        if (Math.abs(p.u - q.u) < 0.001) continue;
+        const face = g.createLinearGradient(0, y(p.z) - tall, 0, y(p.z));
+        face.addColorStop(0, css(color, 0.62 * a));
+        face.addColorStop(1, css(color, 0.12 * a));
+        g.fillStyle = face;
+        g.fillRect(Math.min(x(p.u), x(q.u)), y(p.z) - tall, Math.abs(x(p.u) - x(q.u)), tall);
+      }
+    };
+    sheet(fade);
+    g.lineJoin = 'miter';
+    g.lineCap = 'butt';
+    for (const [w, a] of [[9, 0.09], [5, 0.2], [2, 1]] as const) {
+      top();
+      g.strokeStyle = css(color, a * fade);
+      g.lineWidth = w;
       g.stroke();
-      // The message itself: the logo's square, standing up.
-      const w = du ? 0.3 : 0.13;
-      face([at(h.u - w, h.z), at(h.u + w, h.z), at(h.u + w, h.z, WALL + 0.06), at(h.u - w, h.z, WALL + 0.06)], css(mix(color, look.ink, 0.25)));
-      face([at(h.u - w, h.z, WALL + 0.06), at(h.u + w, h.z, WALL + 0.06), at(h.u + w, h.z + 0.34, WALL + 0.06), at(h.u - w, h.z + 0.34, WALL + 0.06)], css(mix(color, look.ink, 0.7)));
-    } });
-  }
-
-  function block(u: number, z: number, up: number): void {
-    const r = 0.36, zn = Math.max(0, z - 0.34), zf = z + 0.34, h = BLOCK * up;
-    const side = (u * tile < v.w / 2 ? 1 : -1) * r; // the side turned to the middle is the one we see
-    face([at(u - r, zn, 0), at(u + r, zn, 0), at(u + r, zn, -0.3), at(u - r, zn, -0.3)], css(look.ink, 0.06));
-    face([at(u + side, zn), at(u + side, zf), at(u + side, zf, h), at(u + side, zn, h)], css(mix(look.floor, look.ink, 0.3)));
-    face([at(u - r, zn), at(u + r, zn), at(u + r, zn, h), at(u - r, zn, h)], css(look.floor));
-    for (let i = 0; i < 4; i++) face([at(u - r, zn, (h * (i + 0.12)) / 4), at(u + r, zn, (h * (i + 0.12)) / 4), at(u + r, zn, (h * (i + 0.66)) / 4), at(u - r, zn, (h * (i + 0.66)) / 4)], css(look.ink, 0.85));
-    face([at(u - r, zn, h), at(u + r, zn, h), at(u + r, zf, h), at(u - r, zf, h)], css(look.ink));
+    }
+    // White-hot right behind the head
+    const h = stops.at(-1)!;
+    const hot = g.createRadialGradient(x(h.u), y(h.z), 0, x(h.u), y(h.z), cell * 7);
+    hot.addColorStop(0, css(mix(color, look.ink, 0.75), r.state === 'run' ? 0.95 : 0));
+    hot.addColorStop(1, css(mix(color, look.ink, 0.75), 0));
+    top();
+    g.strokeStyle = hot;
+    g.lineWidth = 2;
+    g.stroke();
   }
 }
 
@@ -172,21 +156,21 @@ export function draw(g: CanvasRenderingContext2D, v: View, look: Look, { arena, 
 export function react(scene: Scene, look: Look, events: readonly ArenaEvent[], random: () => number = Math.random): void {
   for (const e of events) {
     const color = e.type === 'block' ? look.ink : e.dir === 1 ? look.out : look.back;
-    scene.rings.push({ u: e.u, z: e.z, age: 0, color, reach: e.type === 'block' ? 1.6 : 3.4 });
+    scene.rings.push({ u: e.u, z: e.z, age: 0, color, reach: e.type === 'block' ? 3 : 7 });
     if (e.type !== 'crash') continue;
-    for (let i = 0; i < 30; i++) scene.sparks.push({ u: e.u, z: e.z, h: random() * WALL, vu: (random() - 0.35) * 7 * e.dir, vz: (random() - 0.5) * 4, vh: 1 + random() * 3, age: 0, color: i % 4 ? color : look.ink });
+    for (let i = 0; i < 34; i++) scene.sparks.push({ x: e.u, y: e.z - 0.2, vx: (random() - 0.35) * 14 * e.dir, vy: (random() - 0.5) * 12, age: 0, color: i % 4 ? color : look.ink });
   }
 }
 export function age(scene: Scene, dt: number): void {
   for (const r of scene.rings) r.age += dt;
   scene.rings = scene.rings.filter((r) => r.age < RING);
+  const drag = Math.exp(-dt * 3.2);
   for (const s of scene.sparks) {
     s.age += dt;
-    s.vh -= 9 * dt;
-    s.u += s.vu * dt;
-    s.z += s.vz * dt;
-    s.h += s.vh * dt;
-    if (s.h < 0) { s.h = 0; s.vh *= -0.4; s.vu *= 0.6; }
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vx *= drag;
+    s.vy *= drag;
   }
-  scene.sparks = scene.sparks.filter((s) => s.age < SPARK && s.z > -0.5);
+  scene.sparks = scene.sparks.filter((s) => s.age < SPARK);
 }

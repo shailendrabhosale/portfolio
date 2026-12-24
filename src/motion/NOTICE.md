@@ -14,4 +14,4 @@ Full text: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
 `Departure Mono` (`src/fonts/`) by Helena Zhang, SIL Open Font License 1.1, cut down to the signs the site uses; the
 license text is next to it.
 
-`arena-model.ts`, `arena-draw.ts` and `arena.ts`, `flow-model.ts` and `flow.ts` (the ChatConnect simulation), `logo.ts` and `headline.ts` are original to this site.
+`arena-model.ts`, `arena-draw.ts`, `arena.ts`, `flow-model.ts` and `flow.ts` (the ChatConnect simulation), `logo.ts` and `headline.ts` are original to this site.

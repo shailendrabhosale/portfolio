@@ -1,24 +1,29 @@
 import { Arena, type ArenaEvent } from './arena-model';
-import { age, draw, react, unproject, view, type Look, type Rgb, type Scene, type View } from './arena-draw';
+import { age, draw, nearest, react, type Board, type Look, type Rgb, type Scene } from './arena-draw';
+import { lattice } from './grid-sim';
 import { parseHex } from './hex';
 import { onModeChange } from './mode';
 
-/** Runs the arena on its canvas. `live: false` paints one still moment from the middle of a run. */
+/** What the messages have to go around, and how much room it wants. */
+const SOLID = '.eyebrow, .tagline, .btn, .facts, .na-l, .na .kernel, .hud';
+const ROOM = 9;
+
+/** Runs the messages across the first screen. `live: false` paints one still moment. */
 export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, delay = 0): void {
-  const canvas = host.querySelector('canvas');
-  const hit = host.querySelector('button');
+  const canvas = host.querySelector<HTMLCanvasElement>('[data-arena]');
+  const hud = host.querySelector<HTMLElement>('.hud');
   const g = canvas?.getContext('2d');
-  if (!canvas || !hit || !g) return;
-  const count = (name: string) => host.querySelector(`[data-count="${name}"]`);
-  const counts = { stored: count('stored'), rerouted: count('rerouted'), resent: count('resent'), lost: count('lost') };
-  let v: View | undefined;
+  if (!canvas || !hud || !g) return;
+  const counts = (['stored', 'rerouted', 'resent', 'lost'] as const).map((name) => [name, hud.querySelector(`[data-count="${name}"]`)] as const);
+  let board: Board;
   let look: Look;
   let scene: Scene | undefined;
+  let layout = '';
   let raf = 0;
   let last = 0;
   let seen = true;
 
-  const paint = () => { if (v && scene) draw(g, v, look, scene); };
+  const paint = () => { if (scene) draw(g, board, look, scene); };
   const colors = () => {
     const css = getComputedStyle(document.documentElement);
     const read = (name: string) => parseHex(css.getPropertyValue(name)).map((c) => Math.round(c * 255)) as unknown as Rgb;
@@ -27,11 +32,11 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     paint();
   };
   const play = (events: readonly ArenaEvent[]) => {
-    if (!scene || !events.length) return;
-    react(scene, look, events);
+    if (!scene) return;
     const { arena: a } = scene;
-    for (const [name, n] of [['stored', a.stored.size], ['rerouted', a.rerouted], ['resent', a.resent], ['lost', a.lost]] as const) {
-      const el = counts[name], text = String(n).padStart(3, '0');
+    react(scene, look, events);
+    for (const [name, el] of counts) {
+      const text = String(name === 'stored' ? a.stored.size : a[name]).padStart(3, '0');
       if (el && el.textContent !== text) el.textContent = text;
     }
   };
@@ -47,52 +52,64 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     raf = requestAnimationFrame((now) => { if (now - last > 200) last = now; frame(now); });
   };
 
-  /** The free space decides the size of the board. A board of another size starts over. */
+  /** Reads the page: where the dots are and what stands on them. A changed page starts over. */
   const measure = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || h < 60) { scene = undefined; return; }
-    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const home = host.getBoundingClientRect();
+    const w = home.width, h = canvas.clientHeight;
+    if (!w || !h) return;
+    // The same dots as the backdrop, which fills the screen while this scrolls: they match at the top of the page.
+    const dots = lattice(w, document.querySelector('.backdrop')?.clientHeight || innerHeight);
+    const top = home.top + scrollY;
+    const first = Math.ceil((top + ROOM - dots.y0) / dots.cell);
+    const rows = Math.floor((top + h - 6 - dots.y0) / dots.cell) - first;
+    if (rows < 3) return;
+    board = { w, h, cell: dots.cell, x0: dots.x0, y0: dots.y0 + first * dots.cell - top };
+    const boxes = [...host.querySelectorAll(SOLID)].map((el) => el.getBoundingClientRect()).filter((b) => b.width)
+      .map((b) => [b.left - home.left - ROOM, b.right - home.left + ROOM, b.top - home.top - ROOM, b.bottom - home.top + ROOM] as const);
+    const now = [w, h, ...boxes.flat()].map(Math.round).join();
+    if (now === layout) return;
+    layout = now;
+    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (w * h)));
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
-    v = view(w, h, w > 576 ? w / 33.4 : w / 17.4); // the name's own tile, see name-art.css
-    if (scene?.arena.cols !== v.cols || scene.arena.rows !== v.rows) {
-      let seed = 11; // the still picture is the same for everybody
-      const still = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      scene = { arena: new Arena(v.cols, v.rows, live ? Math.random : still, live ? delay : 0), sparks: [], rings: [] };
-      if (!live) for (let i = 0; i < 240; i++) scene.arena.step(1 / 60);
-    }
+    const solid = (u: number, z: number) => {
+      const x = board.x0 + u * board.cell, y = board.y0 + z * board.cell;
+      return boxes.some(([l, r, t, b]) => x > l && x < r && y > t && y < b);
+    };
+    let seed = 11; // the still picture is the same for everybody
+    const still = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    scene = { arena: new Arena(dots.cols - 1, rows, solid, live ? Math.random : still, live ? delay : 0), sparks: [], rings: [] };
+    if (!live) for (let i = 0; i < 300; i++) scene.arena.step(1 / 60);
     paint();
     wake();
   };
 
   colors();
+  if (live) hud.hidden = false; // before measuring: messages go around it too
   measure();
   const ro = new ResizeObserver(measure);
-  ro.observe(canvas);
-  onModeChange(colors, signal);
-  signal.addEventListener('abort', () => { cancelAnimationFrame(raf); ro.disconnect(); hit.hidden = true; delete host.dataset['on']; }, { once: true });
+  ro.observe(host);
+  void document.fonts?.ready.then(() => { if (!signal.aborted) measure(); });
+  onModeChange(() => { colors(); measure(); }, signal); // terminal mode sets the text in another font
+  signal.addEventListener('abort', () => { cancelAnimationFrame(raf); ro.disconnect(); hud.hidden = true; g.clearRect(0, 0, canvas.width, canvas.height); }, { once: true });
   if (!live) return;
 
-  hit.addEventListener('click', (e) => {
-    if (!scene || !v) return;
+  host.addEventListener('click', (e) => {
+    if (!scene || !(e.target instanceof Element)) return;
     const { arena: a } = scene;
-    if (!e.detail) { // from the keyboard: right in front of a message on its way
-      const r = a.runners.find((q) => q.state === 'run');
-      if (r) play(a.ahead(r, 3));
+    if (e.target.closest('[data-drop]')) {
+      const r = a.runners.find((q) => q.state === 'run' && q.path.length - q.at > 12);
+      if (r) play(a.ahead(r, 5));
       return;
     }
-    const box = canvas.getBoundingClientRect();
-    const p = unproject(v, e.clientX - box.left, e.clientY - box.top);
-    const u = Math.round(p.u), z = Math.min(v.rows, Math.max(0, Math.round(p.z)));
-    const events = a.drop(u, z);
-    play(events);
-    if (!events.length) scene.rings.push({ u, z, age: 0, color: look.line, reach: 1.2 });
+    if (e.target.closest('a, button, .na-c, .kernel') || String(getSelection())) return;
+    const home = canvas.getBoundingClientRect();
+    const p = nearest(board, e.clientX - home.left, e.clientY - home.top);
+    play(a.drop(p.u, p.z));
   }, { signal });
   document.addEventListener('visibilitychange', wake, { signal });
   const io = new IntersectionObserver((entries) => { seen = entries.at(-1)?.isIntersecting ?? true; wake(); });
   io.observe(host);
   signal.addEventListener('abort', () => io.disconnect(), { once: true });
-  host.dataset['on'] = '';
-  hit.hidden = false;
 }

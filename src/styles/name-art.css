@@ -38,9 +38,9 @@ html[data-intro] .na .na-x { animation: na-unlit 4s steps(1) backwards; }
 .na .kernel:hover .k-s:has(+ .k-b) { transform: none; }
 .na .kernel:hover .k-b { transform: translateX(-106%); }
 
-/* Terminal: a block cursor, one tile big, after the last letter. */
+/* Terminal: a block cursor, one tile big, after the last letter. With motion on the counters stand there. */
 html[data-mode='terminal'] .na-last::after { content: ''; align-self: end; width: var(--t); height: var(--t); background: var(--hot); }
-html[data-mode='terminal'][data-motion='on'] .na-last::after { animation: caret 1s steps(1) 4; }
+html[data-mode='terminal'][data-motion='on'] .na-last::after { display: none; }
 @container (max-width: 36rem) { html[data-mode='terminal'] .na-last::after { display: none; } }
 
 html[data-mode='neon'] .na-row { filter: drop-shadow(0 0 calc(0.45 * var(--t)) color-mix(in srgb, var(--hot) 45%, transparent)); }

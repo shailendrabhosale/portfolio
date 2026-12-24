@@ -4,7 +4,7 @@ The handoff between sessions, laptop and cloud. Overwrite it, don't append: hist
 
 - **Updated:** 2026-12-24
 - **Works now:** the site is live at shailu.is-a.dev. Pull request #1 (motion, four color modes, Kernel logo, new resume) is merged.
-- **In progress:** branch `headline`: the name as animated tiles, lit from the Kernel's square; logo only in the header; lines instead of boxes across the page; an arena on the first screen where messages route around blocks, a slow current of light in the dot grid, a pixel font and commands for the small print, small squares that turn now and then. Waits for Shailu's look at the preview.
+- **In progress:** branch `headline`: the name as animated tiles, lit from the Kernel's square; logo only in the header; lines instead of boxes across the page; messages that race over the background's dots and route around the text and the visitor's blocks, a slow current of light in the dot grid, a pixel font and commands for the small print, small squares that turn now and then. Waits for Shailu's look at the preview.
 - **Next:** swap in the updated resume, `public/Shailendra_Bhosale.pdf`. Then `npm run verify`.
 - **Waiting on:** Shailu's word on the headline.
 - **Not verified:** the color modes on a real phone.
@@ -16,6 +16,6 @@ The handoff between sessions, laptop and cloud. Overwrite it, don't append: hist
 | 2026-12-24 | The headline is SHAILENDRA over BHOSALE drawn from the Kernel's tiles, readable (unlit) from the first paint | One visual system; nobody waits for an animation to read the name | About 0.5 KB of JS and 1.4 KB of HTML |
 | 2026-12-24 | Square corners, hairlines and plain words instead of boxes, chips and labels above every heading | The tiles are the one loud thing; the rest stays quiet | The status card became a short list of facts |
 | 2026-12-24 | The name runs along the bottom of the first screen, not under the logo | The logo is its S; side by side they compete | The first screen is one viewport tall |
-| 2026-12-24 | The space between the text and the name is an arena: messages leave walls of light, turn off at blocks, start again after a hit, and are stored once | It acts out the tagline, and visitors can get in the way | 4 KB of JS after the page is idle; the budget is now 12 KB up front and 18 KB in all (gzip) |
 | 2026-12-24 | A slow current of light flows through the dot grid all the time | The earlier ripples and breaths looked like drops | Some battery: 30 frames a second while the tab is visible |
 | 2026-12-24 | Small print, counters and commands use Departure Mono; body text stays in the system font | A machine voice next to a plain one | A 5 KB font, preloaded |
+| 2026-12-24 | Messages cross the whole first screen on the background's dots and go around the text, the buttons and the letters | A separate board, first rows of tiles and then a tilted floor, looked foreign on a flat page; here the page is the board | The page's layout is read once per size; about 5 KB of JS after the page is idle (budget 12 KB up front, 18 KB in all) |

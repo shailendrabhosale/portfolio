@@ -15,7 +15,7 @@ import { readStored, resolveMotion, store, type MotionState } from './preference
  *   first visit   everything is readable, the name in unlit tiles. The Kernel S in the name opens and its
  *                 light fills the other letters (0 to 3 s), then runs out across the grid (3 to 4.2 s).
  *   later visits  the name is already lit; only the light runs across the grid (1.2 s).
- *   after that    messages race in the arena, the light runs through the name every four seconds with single tiles
+ *   after that    messages race across the dots of the first screen, the light runs through the name every four seconds with single tiles
  *                 changing in between, and a slow current of light flows through the dot grid.
  *
  * Everything hangs off one AbortController, so switching motion off removes it all.
@@ -46,7 +46,7 @@ function start(): void {
       if (state === 'on' && !firstVisit && mark) waveFrom(mark);
     });
   });
-  const board = document.querySelector<HTMLElement>('[data-arena]');
+  const board = document.querySelector<HTMLElement>('.intro');
   if (board) idle(() => {
     if (signal.aborted) return;
     void import('./arena').then(({ arena }) => {

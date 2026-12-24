@@ -170,41 +170,41 @@ test('the name closes the first screen, far from the logo in the corner', async 
   }
 });
 
-test('the arena fills the space between the text and the name, and steps aside on a short screen', async ({ page }) => {
-  await open(page, { motion: 'off' });
-  for (const [width, height, shown] of [[1440, 900, true], [390, 844, true], [820, 1180, true], [1366, 600, false]] as const) {
+test('the messages have the whole first screen, and the counters touch nothing', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  await expect(page.locator('.hud')).toBeVisible();
+  for (const [width, height] of [[1440, 900], [1366, 600], [1030, 760], [820, 1180], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     const at = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      return { above: box('.arena canvas').top - box('.ctas').bottom, below: box('.na').top - box('.arena canvas').bottom, tall: box('.arena canvas').height, wide: box('.arena canvas').width - box('.na').width };
+      const hud = box('.hud');
+      const hit = [...document.querySelectorAll('.na-l, .na .kernel, .facts, .btn, .tagline')].map((el) => el.getBoundingClientRect())
+        .some((r) => r.left < hud.right && r.right > hud.left && r.top < hud.bottom && r.bottom > hud.top);
+      return { hit, canvas: box('.intro canvas').width - document.documentElement.clientWidth, lane: box('.na').top - box('.ctas').bottom, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
-    if (!shown) { expect(at.tall, `${width}x${height}`).toBe(0); continue; }
-    expect(at.above, `${width}x${height}`).toBeGreaterThan(8);
-    expect(at.below, `${width}x${height}`).toBeGreaterThan(8);
-    expect(at.tall, `${width}x${height}`).toBeGreaterThan(70);
-    expect(Math.abs(at.wide), `${width}x${height}: as wide as the name`).toBeLessThan(1);
+    expect(at, `${width}x${height}`).toMatchObject({ hit: false, canvas: 0, overflow: 0 });
+    expect(at.lane, `${width}x${height}: room for one lane between the buttons and the name`).toBeGreaterThan(42);
   }
 });
 
-test('the arena delivers, takes a block, and stops with the motion switch', async ({ page }) => {
+test('messages arrive, take a block, and stop with the motion switch', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const problems = await open(page, { motion: 'on' });
-  const drop = page.getByRole('button', { name: 'Drop a block' });
+  const drop = page.getByRole('button', { name: 'drop a block' });
   const read = async (name: string) => Number(await page.locator(`[data-count="${name}"]`).textContent());
+  const painted = () => page.locator('.intro canvas').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
   await expect.poll(() => read('stored'), { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(await painted()).toBe(true);
   const before = await read('stored');
   await drop.click();
   await drop.focus();
   await page.keyboard.press('Enter');
+  await page.locator('.intro').click({ position: { x: 720, y: 420 } });
   await expect.poll(() => read('stored'), { timeout: 40_000 }).toBeGreaterThan(before + 1);
   expect(await read('lost')).toBe(0);
-  const drawn = await page.locator('.arena canvas').evaluate((c: HTMLCanvasElement) => {
-    const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
-    return data.some((v) => v > 0);
-  });
-  expect(drawn).toBe(true);
   await page.locator('footer').getByRole('button', { name: 'Motion effects' }).click();
   await expect(drop).toHaveCount(0);
+  await expect.poll(painted, { message: 'one still picture stays' }).toBe(true);
   expect(problems).toEqual([]);
 });
 

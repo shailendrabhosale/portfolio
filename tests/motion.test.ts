@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GridSim, STRIDE, WAVE_SECONDS } from '../src/motion/grid-sim';
+import { GridSim, STRIDE, WAVE_SECONDS, lattice } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
 import { direction, nextTile } from '../src/motion/headline';
@@ -7,7 +7,7 @@ import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
 import { current } from '../src/motion/backdrop';
 import { parseHex } from '../src/motion/hex';
 import { Arena } from '../src/motion/arena-model';
-import { project, scale, unproject, view } from '../src/motion/arena-draw';
+import { nearest } from '../src/motion/arena-draw';
 import { readFileSync } from 'node:fs';
 
 const settle = (sim: GridSim, seconds: number) => {
@@ -94,60 +94,73 @@ describe('dot grid', () => {
   });
 });
 
-describe('the arena', () => {
+describe('the messages on the first screen', () => {
   const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  it('stores each message once and loses none, whatever falls in the way', () => {
-    for (const [cols, rows] of [[33, 11], [33, 5], [17, 9]] as const) {
-      const random = dice(7);
-      const a = new Arena(cols, rows, random);
+  /** Text, facts and the name as boxes of dots, on a laptop, on a short window and on a phone. */
+  const PAGES = {
+    laptop: [64, 38, [[7, 2, 29, 13], [41, 2, 57, 9], [7, 26, 57, 37]]],
+    short: [64, 26, [[7, 2, 29, 12], [41, 2, 57, 9], [7, 14, 57, 25]]],
+    phone: [16, 33, [[1, 1, 15, 14], [1, 22, 15, 32]]],
+  } as const;
+  const page = (name: keyof typeof PAGES, seed: number) => {
+    const [cols, rows, boxes] = PAGES[name];
+    const solid = (u: number, z: number) => boxes.some(([l, t, r, b]) => u >= l && u <= r && z >= t && z <= b);
+    return { a: new Arena(cols, rows, solid, dice(seed)), solid, cols, rows };
+  };
+  for (const name of ['laptop', 'short', 'phone'] as const) {
+    it(`${name}: stores each message once and loses none, whatever falls in the way`, () => {
+      const { a, solid, cols, rows } = page(name, 7);
+      const random = dice(3);
       let quiet = 0;
-      for (let i = 0; i < 60 * 240; i++) {
+      for (let i = 0; i < 60 * 150; i++) {
         const before = a.delivered;
         a.step(1 / 60);
-        if (random() < 0.01) a.drop(Math.floor(random() * (cols + 1)), Math.floor(random() * (rows + 1)));
+        if (random() < 0.008) a.drop(Math.floor(random() * (cols + 1)), Math.floor(random() * (rows + 1)));
         quiet = a.delivered > before ? 0 : quiet + 1;
-        expect(a.lost).toBe(0);
-        expect(quiet, 'never stuck').toBeLessThan(60 * 60);
+        if (a.lost || quiet > 60 * 60) throw new Error(`lost ${a.lost}, quiet for ${quiet / 60} s`);
+        if (i % 20) continue;
+        const taken = a.runners.flatMap((r) => r.path.slice(Math.floor(r.tail)));
+        const keys = taken.map((p) => `${p.u},${p.z}`);
+        expect(new Set(keys).size, 'no two walls cross').toBe(keys.length);
+        expect(taken.some((p) => solid(p.u, p.z)), 'never over the page').toBe(false);
+        for (const b of a.blocks) expect(solid(b.u, b.z)).toBe(false);
+        for (const r of a.runners) r.path.slice(1).forEach((p, k) => expect(Math.abs(p.u - r.path[k]!.u) + Math.abs(p.z - r.path[k]!.z)).toBe(1));
       }
-      expect(a.delivered).toBeGreaterThan(20);
+      expect(a.delivered).toBeGreaterThan(5);
       expect(a.resent).toBeGreaterThan(0);
       expect(a.duplicates, 'a second copy arrives').toBeGreaterThan(0);
       expect(a.stored.size).toBeLessThanOrEqual(a.sent);
       expect(a.stored.size).toBeGreaterThanOrEqual(a.delivered);
-    }
-  });
-  it('never runs through a wall of light or a block', () => {
-    const a = new Arena(33, 9, dice(3));
-    for (let i = 0; i < 60 * 120; i++) {
-      a.step(1 / 60);
-      const taken = a.runners.flatMap((r) => r.path.slice(Math.floor(r.tail)).map((p) => `${p.u},${p.z}`));
-      expect(new Set(taken).size).toBe(taken.length);
-      for (const b of a.blocks) expect(taken).not.toContain(`${b.u},${b.z}`);
-      for (const r of a.runners) for (const p of r.path) expect(p.u >= 0 && p.u <= 33 && p.z >= 0 && p.z <= 9).toBe(true);
-    }
-  });
+    });
+  }
   it('goes around a block, and starts again after a hit', () => {
-    const a = new Arena(33, 9, dice(5));
+    const { a } = page('laptop', 5);
     while (!a.runners.length) a.step(1 / 60);
     const r = a.runners[0]!;
-    expect(a.ahead(r, 2).map((e) => e.type)).toEqual(['block']);
-    for (let i = 0; i < 40; i++) a.step(1 / 60);
+    const way = r.path[Math.floor(r.at) + 9]!;
+    expect(a.drop(way.u, way.z).map((e) => e.type)).toEqual(['block']);
     expect(a.rerouted).toBe(1);
-    expect(r.state).toBe('run');
+    expect(r.path).not.toContainEqual(way);
+    expect(r.path.at(-1)!.u).toBe(64);
     expect(a.ahead(r, 0).map((e) => e.type)).toEqual(['crash']);
     expect([r.state, a.resent, a.lost]).toEqual(['dead', 1, 0]);
   });
-  it('puts a tap on the node the visitor sees', () => {
-    for (const [w, h, tile] of [[1088, 236, 32.57], [350, 160, 20.1]] as const) {
-      const v = view(w, h, tile);
-      expect(scale(v, v.rows)).toBeCloseTo(0.5);
-      for (const [u, z] of [[0, 0], [v.cols, v.rows], [7, 3]] as const) {
-        const [x, y] = project(v, u, z);
-        expect(y).toBeGreaterThan(0);
-        expect(unproject(v, x, y).u).toBeCloseTo(u);
-        expect(unproject(v, x, y).z).toBeCloseTo(z);
-      }
-    }
+  it('takes no block on text or on a wall of light', () => {
+    const { a } = page('laptop', 5);
+    while (!a.runners.length) a.step(1 / 60);
+    for (let i = 0; i < 60; i++) a.step(1 / 60);
+    const behind = a.runners[0]!.path[2]!;
+    expect(a.drop(behind.u, behind.z)).toEqual([]);
+    expect(a.drop(10, 5)).toEqual([]);
+    expect(a.drop(-3, 900)).toEqual([]);
+  });
+  it('travels on the same dots as the background', () => {
+    const sim = new GridSim();
+    sim.resize(1440, 900);
+    const dots = lattice(1440, 900);
+    expect(sim.instances[0]).toBeCloseTo(dots.x0);
+    expect(sim.instances[(sim.cols + 1) * STRIDE + 1]).toBeCloseTo(dots.y0 + dots.cell);
+    expect(nearest({ w: 1440, h: 900, ...dots }, dots.x0 + 3.4 * dots.cell, dots.y0 + 6.6 * dots.cell)).toEqual({ u: 3, z: 7 });
   });
 });
 
