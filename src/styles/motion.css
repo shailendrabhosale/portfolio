@@ -10,11 +10,6 @@
 /* The visitor's own switch also stops the smooth jump to a section. */
 html[data-motion='off'] { scroll-behavior: auto; }
 
-/* Name decode */
-.decode-word { display: inline-block; white-space: nowrap; }
-.decode-cell { display: inline-block; text-align: center; white-space: nowrap; }
-.decode-cell.scrambled { color: var(--accent); font-family: var(--mono); font-weight: 500; font-size: 0.86em; line-height: 1; }
-
 /* Scroll reveal */
 .m-wait { opacity: 0; transform: translateY(28px); }
 .m-in { transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }

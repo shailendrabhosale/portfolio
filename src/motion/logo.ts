@@ -84,7 +84,7 @@ function build(root: HTMLElement) {
 
   const blink = core.animate(
     [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0.08, offset: 0.62 }, { opacity: 0.08, offset: 0.86 }, { opacity: 1 }],
-    { duration: T.blink, iterations: T.blinks },
+    { duration: T.blink, iterations: root.dataset['play'] === 'load' ? 1 : T.blinks }, // nobody should wait for a page
   );
   blink.pause();
 
@@ -93,10 +93,11 @@ function build(root: HTMLElement) {
     for (const n of root.querySelectorAll('.k-lane')) n.remove();
     root.dataset['state'] = 'done';
   };
-  const play = async () => {
+  const play = async (opened?: () => void) => {
     try {
       blink.play();
       await blink.finished;
+      opened?.();
       for (const a of parts) a.play();
       await Promise.all(parts.map((a) => a.finished));
       if (root.dataset['play'] === 'load') waveFrom(core);
@@ -109,8 +110,9 @@ function build(root: HTMLElement) {
 
 export const INTRO_KEY = 'intro-seen';
 
-/** data-play="load" runs once per visit, data-play="view" when it scrolls into view. */
-export function logo(root: ParentNode, signal: AbortSignal): void {
+/** data-play="load" runs once per visit, data-play="view" when it scrolls into view.
+ *  onOpen: called when the "load" one has blinked and starts to open. */
+export function logo(root: ParentNode, signal: AbortSignal, onOpen?: () => void): void {
   const html = document.documentElement;
   const running: { finish: () => void }[] = [];
   const io = new IntersectionObserver((entries) => {
@@ -129,7 +131,7 @@ export function logo(root: ParentNode, signal: AbortSignal): void {
     if (!mark) continue;
     running.push(mark);
     if (onLoad) {
-      void mark.play();
+      void mark.play(onOpen);
       try { sessionStorage.setItem(INTRO_KEY, '1'); } catch { /* plays again next page */ }
     } else {
       waiting.set(el, mark);

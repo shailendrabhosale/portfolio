@@ -3,6 +3,8 @@ import { profile } from '../data/site';
 import { resumeHref } from '../data/resume';
 import Kernel from './Kernel.astro';
 import ModeSwitch from './ModeSwitch.astro';
+// One intro per page: on the home page it belongs to the name.
+const home = Astro.url.pathname === '/';
 const nav = [
   { href: '/#work', label: 'Work' },
   { href: '/#experience', label: 'Experience' },
@@ -13,7 +15,7 @@ const nav = [
 <header class="hdr">
   <div class="wrap row">
     <a class="brand" href="/" aria-label={`${profile.name}, home`}>
-      <Kernel play="load" /><span class="rest">{profile.shortName.toLowerCase()}</span>
+      <Kernel play={home ? undefined : 'load'} /><span class="rest">{profile.shortName.toLowerCase()}</span>
     </a>
     <nav aria-label="Primary">
       <ul>

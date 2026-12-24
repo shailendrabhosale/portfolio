@@ -81,14 +81,18 @@ test('the switch works by keyboard and the choice is there before the next first
   expect(await page.evaluate(() => (window as unknown as { early?: string }).early)).toBe('neon');
 });
 
-test('with motion on: the logo builds once per visit and everything reveals', async ({ page }) => {
+test('with motion on: the name lights up once per visit and everything reveals', async ({ page }) => {
   const problems = await open(page, { motion: 'on' });
-  const logo = page.locator('.brand .kernel');
+  const name = page.locator('h1 .na');
+  const logo = name.locator('.kernel');
+  await expect(name).toHaveAttribute('data-state', 'unlit');
   await expect(logo).toHaveAttribute('data-state', 'building');
-  await expect(page.locator('h1 [aria-hidden]'), 'the name stays readable while the logo builds').toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shailendra Bhosale');
+  await expect(page.locator('.brand .kernel'), 'one intro at a time').toHaveAttribute('data-state', 'done');
+  await expect(page.getByRole('heading', { level: 1, name: 'Shailendra Bhosale' })).toBeVisible();
   await expect(logo).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
   await expect(logo.locator('.k-lane')).toHaveCount(0);
+  await expect(name).toHaveAttribute('data-state', 'done');
+  await expect(name.locator('.na-c:not([data-lit])'), 'the light reached every tile').toHaveCount(0);
 
   await readThrough(page);
   await expect(page.locator('.m-wait')).toHaveCount(0);
@@ -99,7 +103,7 @@ test('with motion on: the logo builds once per visit and everything reveals', as
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
-  await expect(logo).toHaveAttribute('data-state', 'done', { timeout: 500 });
+  await expect(name).toHaveAttribute('data-state', 'done', { timeout: 500 });
   expect(problems).toEqual([]);
 });
 
@@ -128,6 +132,38 @@ test('switching modes with motion on ends in the right mode, even when rushed', 
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'neon');
   await page.waitForTimeout(900);
   await expect(page.locator('input[value=neon]')).toBeChecked();
+  expect(problems).toEqual([]);
+});
+
+test('the name fits on one row, or on two on a phone, and says what it shows', async ({ page }) => {
+  await open(page, { motion: 'off' });
+  for (const [width, rows] of [[320, 2], [390, 2], [820, 1], [1440, 1]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    const box = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.na-l, .na .kernel')].map((el) => el.getBoundingClientRect());
+      const home = document.querySelector('.na')!.getBoundingClientRect();
+      return {
+        rows: new Set(all.map((b) => Math.round(b.top))).size, letters: all.length, tall: Math.min(...all.map((b) => b.height)),
+        spill: Math.max(...all.map((b) => b.right)) - home.right, slack: home.right - Math.max(...all.map((b) => b.right)),
+      };
+    });
+    expect(box, `${width}px`).toMatchObject({ rows, letters: 10 });
+    expect(box.spill, `${width}px`).toBeLessThan(1);
+    expect(box.slack, `${width}px fills the row`).toBeLessThan(2);
+    expect(box.tall, `${width}px`).toBeGreaterThan(40);
+  }
+});
+
+test('pointing at the name slides new tiles in and cleans up after itself', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a pointer');
+  const problems = await open(page, { motion: 'on' });
+  const name = page.locator('h1 .na');
+  await expect(name).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
+  const tile = name.locator('.na-c[data-t="up-lines"]').first();
+  const at = await tile.boundingBox();
+  await page.mouse.move(at!.x + at!.width / 2, at!.y + at!.height / 2);
+  await expect(name.locator('.na-c:has(.na-x + .na-x)').first()).toBeAttached();
+  await expect(name.locator('.na-x + .na-x')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 

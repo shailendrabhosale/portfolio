@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GridSim, STRIDE, WAVE_SECONDS } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
-import { frameText } from '../src/motion/decode';
+import { direction, nextTile } from '../src/motion/headline';
+import { LETTERS, SHEET } from '../src/logo/letters';
 import { parseHex } from '../src/motion/backdrop';
 import { readFileSync } from 'node:fs';
 
@@ -91,11 +92,35 @@ describe('dot grid', () => {
 });
 
 describe('helpers', () => {
-  it('scrambles only what is not yet revealed, and keeps spaces', () => {
-    expect(frameText([...'ab cd'], 2, () => 0).join('')).toBe('ab aa');
-  });
   it('reads long and minified hex', () => {
     expect(parseHex(' #fff')).toEqual([1, 1, 1]);
     expect(parseHex('#0b6b4f')[1]).toBeCloseTo(107 / 255);
+  });
+});
+
+describe('the name in tiles', () => {
+  it('spells the name after its S', () => {
+    expect(LETTERS.map((l) => l.char).join('')).toBe('HAILENDRA');
+  });
+  it('gives every letter one light, tiles inside its grid and no tile twice', () => {
+    for (const { char, cols, cells } of LETTERS) {
+      expect(cells.filter((c) => c.core), char).toHaveLength(1);
+      expect(new Set(cells.map((c) => c.at)).size, char).toBe(cells.length);
+      for (const c of cells) expect(Number(c.at[1]), char).toBeLessThan(cols);
+    }
+  });
+  it('only ever shows tiles that are on the sheet', () => {
+    const ids = SHEET.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const { shape, fill } of LETTERS.flatMap((l) => l.cells)) {
+      let tile = `${shape}-${fill}`;
+      for (let i = 0; i < 3; i++) { expect(ids).toContain(tile); tile = nextTile(tile); }
+    }
+  });
+  it('keeps solid tiles, swaps patterns and slides along the lines', () => {
+    expect(nextTile('tl-solid')).toBe('tl-solid');
+    expect(nextTile(nextTile('up-lines'))).toBe('up-lines');
+    expect(direction('up-dots', 1)).toEqual([0, 1]);
+    expect(direction('sq-lines', 2)).toEqual([-1, 0]);
   });
 });

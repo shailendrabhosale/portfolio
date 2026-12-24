@@ -1,0 +1,31 @@
+---
+import '../styles/name-art.css';
+import { LETTERS, SHEET } from '../logo/letters';
+import Kernel from './Kernel.astro';
+interface Props { after: string }
+const { after } = Astro.props;
+/** Two halves of five letters: side by side on a wide screen, stacked on a phone. */
+const halves = [LETTERS.slice(0, 4), LETTERS.slice(4)];
+---
+{/* SHAILENDRA in tiles. Plain markup, so the finished name shows without JavaScript; motion/headline.ts
+    animates it. Screen readers get the text, never the tiles. */}
+<span class="sr-only">{after}</span>
+<span class="na" data-state="done" aria-hidden="true">
+  <svg class="na-sheet" width="0" height="0"><defs>{SHEET.map((t) => <path id={`t-${t.id}`} d={t.d} />)}</defs></svg>
+  <span class="na-row">
+    {halves.map((half, i) => (
+      <span class="na-half">
+        {i === 0 && <Kernel play="load" class="na-s" />}
+        {half.map((l) => (
+          <span class="na-l" data-cols={l.cols}>
+            {l.cells.map((c) => (
+              <span class="na-c" data-at={c.at} data-t={`${c.shape}-${c.fill}`} data-core={c.core ? '' : undefined}>
+                <span class="na-x"><svg viewBox="0 0 100 100"><use href={`#t-${c.shape}-${c.fill}`} /></svg></span>
+              </span>
+            ))}
+          </span>
+        ))}
+      </span>
+    ))}
+  </span>
+</span>
