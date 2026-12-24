@@ -140,6 +140,22 @@ describe('oneAtATime', () => {
     expect(t.start).toHaveBeenCalledTimes(2);
   });
 
+  it('applies the newest change by itself when the browser is too slow to begin', () => {
+    vi.useFakeTimers();
+    const t = setup();
+    t.set('dark');
+    t.set('neon');
+    vi.advanceTimersByTime(299);
+    expect(t.seen).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(t.seen).toEqual(['neon']);
+    t.set('light');
+    expect(t.seen, 'and from then on at once').toEqual(['neon', 'light']);
+    t.begin();
+    expect(t.seen.at(-1)).toBe('light');
+    vi.useRealTimers();
+  });
+
   it('a change without animation applies at once, and joins a transition that is about to begin', () => {
     const t = setup();
     t.set('dark', false);

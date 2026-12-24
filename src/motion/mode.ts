@@ -34,12 +34,14 @@ function apply(mode: Mode): void {
 /**
  * Runs one page transition at a time. Overlapping ones crash the tab in Chrome, so a change made
  * during a transition joins it: the circle that is already growing shows the newest mode.
+ * A click never waits longer than `patience` for the browser to take its picture of the old page.
  */
-export function oneAtATime<T extends { finished: Promise<unknown> }>(start: (update: () => void) => T) {
+export function oneAtATime<T extends { finished: Promise<unknown> }>(start: (update: () => void) => T, patience = 300) {
   let latest = (): void => {};
   let running = false;
   let open = false; // the browser has taken its picture of the old page, so changes show at once
   const end = () => { running = false; };
+  const go = () => { open = true; latest(); };
   return (update: () => void, animated: boolean): T | null => {
     latest = update;
     if (running) {
@@ -51,8 +53,9 @@ export function oneAtATime<T extends { finished: Promise<unknown> }>(start: (upd
       return null;
     }
     open = false;
-    const transition = start(() => { open = true; latest(); });
+    const transition = start(go);
     running = true;
+    setTimeout(() => { if (running && !open) go(); }, patience);
     transition.finished.then(end, end);
     return transition;
   };
