@@ -23,6 +23,19 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Text that stands straight on the dots gets a soft border in the page's own color, so the light ends just short
+   of the letters. Thin small print needs a wider one than its size suggests, hence the pixel floor. Kept under the
+   line gap, or it would dim the line above. */
+:root {
+  --halo:
+    0 0 1px var(--bg),
+    0 0 max(0.12em, 2px) var(--bg), 0 0 max(0.12em, 2px) var(--bg),
+    0 0 max(0.2em, 4px) var(--bg), 0 0 max(0.2em, 4px) var(--bg), 0 0 max(0.2em, 4px) var(--bg),
+    0 0 max(0.32em, 7px) var(--bg), 0 0 max(0.32em, 7px) var(--bg), 0 0 max(0.32em, 7px) var(--bg);
+}
+:where(.intro, .section, .ftr) :where(*) { text-shadow: var(--halo); }
+:where(.btn, .card, .feat), :where(.card, .feat) :where(*) { text-shadow: none; } /* these have a surface of their own */
+
 h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -0.015em; }
 p { margin: 0; }
 ul { margin: 0; padding: 0; }

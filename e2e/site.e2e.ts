@@ -208,6 +208,14 @@ test('messages arrive, take a block, and stop with the motion switch', async ({ 
   expect(problems).toEqual([]);
 });
 
+test('text on the dots has its soft border, text on a surface has none', async ({ page }) => {
+  await open(page, { motion: 'off' });
+  for (const at of ['.tagline', '.eyebrow span', '.facts dd', '#about .lede', '#contact .v', '.ftr p']) {
+    await expect(page.locator(at).first(), at).not.toHaveCSS('text-shadow', 'none');
+  }
+  for (const at of ['.btn', '.feat .summary', '.card .summary', 'header nav a']) await expect(page.locator(at).first(), at).toHaveCSS('text-shadow', 'none');
+});
+
 test('the machine font loads from the site itself', async ({ page }) => {
   const problems = await open(page, { motion: 'off' });
   await expect.poll(() => page.evaluate(() => document.fonts.check('16px "Departure Mono"'))).toBe(true);

@@ -123,8 +123,8 @@
 }
 
 /* What each mode does beyond color */
-html[data-mode='neon'] :is(h1, .section-title) { text-shadow: 0 0 26px color-mix(in srgb, var(--hot) 60%, transparent); }
-html[data-mode='neon'] .eyebrow { text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); }
+html[data-mode='neon'] :is(h1, .section-title) { text-shadow: var(--halo), 0 0 26px color-mix(in srgb, var(--hot) 60%, transparent); }
+html[data-mode='neon'] .eyebrow { text-shadow: var(--halo), 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); }
 html[data-mode='neon'] .btn-primary { box-shadow: 0 0 24px color-mix(in srgb, var(--hot) 45%, transparent); }
 
 html[data-mode='terminal'] body::after { /* scanlines */
