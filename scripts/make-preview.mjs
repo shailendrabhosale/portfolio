@@ -32,7 +32,7 @@ html = html
   .replace(/href="\/#/g, () => 'href="#')
   .replace(/href="\/"/g, () => 'href="#main"')
   .replace(/href="(\/[\w.-]+\.pdf)"/g, (_, f) => `href="${site}${f}"`)
-  .replace(/(<title>)[^<]*(<\/title>)/, (_, a, b) => `${a}Portfolio motion preview${b}<meta name="claude:search" content="Preview of a backend developer portfolio. Messages that race over the background dots, leave trails of light and route around the text and the blocks you drop, a slow current of light in a dot-grid background, a name built from animated tiles, a pixel font for the small print, scroll reveals and a chat message simulation. A switch for four color modes: light, dark, neon and terminal.">`)
+  .replace(/(<title>)[^<]*(<\/title>)/, (_, a, b) => `${a}Portfolio motion preview${b}`)
   .replace('</body>', () => `<script type="module">${js}</script></body>`);
 
 if (/(?:src|href)="\//.test(html)) throw new Error('a root-relative URL is left in the preview');

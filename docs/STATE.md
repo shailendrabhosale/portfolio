@@ -3,10 +3,10 @@
 The handoff between sessions, laptop and cloud. Overwrite it, don't append: history lives in git.
 
 - **Updated:** 2026-12-24
-- **Works now:** the site is live at shailu.is-a.dev. Pull request #1 (motion, four color modes, Kernel logo, new resume) is merged.
-- **In progress:** branch `headline`: the name as animated tiles, lit from the Kernel's square; logo only in the header; lines instead of boxes across the page; messages that race over the background's dots and route around the text and the visitor's blocks, a slow current of light in the dot grid, a pixel font and commands for the small print, small squares that turn now and then. Waits for Shailu's look at the preview.
+- **Works now:** the site is live at shailu.is-a.dev. Everything on `main` is deployed: the name as animated tiles from edge to edge, messages that race over the background's dots and route around the text and the visitor's blocks, a slow current of light in the dot grid, a pixel font and commands for the small print, four color modes, the Kernel logo.
+- **In progress:** nothing.
 - **Next:** swap in the updated resume, `public/Shailendra_Bhosale.pdf`. Then `npm run verify`.
-- **Waiting on:** Shailu's word on the headline.
+- **Waiting on:** the updated resume.
 - **Not verified:** the color modes on a real phone.
 
 ## Decisions
