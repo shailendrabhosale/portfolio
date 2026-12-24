@@ -1,0 +1,28 @@
+---
+import '../styles/name-art.css';
+import { FIRST_NAME, LAST_NAME, SHEET } from '../logo/letters';
+import Kernel from './Kernel.astro';
+interface Props { name: string }
+const { name } = Astro.props;
+const lines = [FIRST_NAME, LAST_NAME]; // the S of the first one is the Kernel
+---
+{/* The name in tiles. Plain markup, so the finished name shows without JavaScript; motion/headline.ts
+    animates it. Screen readers get the text, never the tiles. */}
+<span class="sr-only">{name}</span>
+<span class="na" data-state="done" aria-hidden="true">
+  <svg class="na-sheet" width="0" height="0"><defs>{SHEET.map((t) => <path id={`t-${t.id}`} d={t.d} />)}</defs></svg>
+  {lines.map((letters, line) => (
+    <span class:list={['na-row', line > 0 && 'na-last']}>
+      {line === 0 && <Kernel play="load" class="na-s" />}
+      {letters.map((l) => (
+        <span class="na-l" data-cols={l.cols}>
+          {l.cells.map((c) => (
+            <span class="na-c" data-at={c.at} data-t={`${c.shape}-${c.fill}`} data-core={c.core ? '' : undefined} data-hot={c.hot ? '' : undefined}>
+              <span class="na-x"><svg viewBox="0 0 100 100"><use href={`#t-${c.shape}-${c.fill}`} /></svg></span>
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
+  ))}
+</span>

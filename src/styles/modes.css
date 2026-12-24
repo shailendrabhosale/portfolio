@@ -18,8 +18,8 @@
   --surface: #faf9f6;
   --surface-2: #e8e6df;
   --ink: #111114;
-  --ink-2: #454440;
-  --ink-3: #5d5c58;
+  --ink-2: #33322f;
+  --ink-3: #4b4a46;
   --line: #cfcdc5;
   --dot: #c2bfb5;
   --accent: #b8300c;
@@ -30,7 +30,7 @@
   --ok: #0b7a5f;
   --warn: #855000;
   --dot-shape: 0;
-  --radius: 4px;
+  --radius: 0px;
   --body-font: var(--sans);
 }
 
@@ -42,8 +42,8 @@
     --surface: #121215;
     --surface-2: #1b1b20;
     --ink: #f2f2f0;
-    --ink-2: #c8c8ca;
-    --ink-3: #a3a3a8;
+    --ink-2: #e0e0e1;
+    --ink-3: #bcbcc1;
     --line: #2c2c31;
     --dot: #37373e;
     --accent: #ff5a30;
@@ -62,8 +62,8 @@
   --surface: #121215;
   --surface-2: #1b1b20;
   --ink: #f2f2f0;
-  --ink-2: #c8c8ca;
-  --ink-3: #a3a3a8;
+  --ink-2: #e0e0e1;
+  --ink-3: #bcbcc1;
   --line: #2c2c31;
   --dot: #37373e;
   --accent: #ff5a30;
@@ -74,7 +74,7 @@
   --ok: #2ce5c0;
   --warn: #f2b45a;
   --dot-shape: 0;
-  --radius: 4px;
+  --radius: 0px;
   --body-font: var(--sans);
 }
 
@@ -84,8 +84,8 @@
   --surface: #120d22;
   --surface-2: #1c1533;
   --ink: #f2f2f0;
-  --ink-2: #c9c0e6;
-  --ink-3: #a497cc;
+  --ink-2: #e0daf4;
+  --ink-3: #beb3e0;
   --line: #392a69;
   --dot: #41307a;
   --accent: #2ce5c0;
@@ -96,7 +96,7 @@
   --ok: #c6ff3d;
   --warn: #ffc14d;
   --dot-shape: 0;
-  --radius: 12px;
+  --radius: 4px;
   --body-font: var(--sans);
 }
 
@@ -106,8 +106,8 @@
   --surface: #0f120b;
   --surface-2: #171c0f;
   --ink: #e4f5c0;
-  --ink-2: #bcd18f;
-  --ink-3: #94aa68;
+  --ink-2: #d3e7a8;
+  --ink-3: #aec583;
   --line: #303c1a;
   --dot: #3d4c22;
   --accent: #c6ff3d;
@@ -123,18 +123,17 @@
 }
 
 /* What each mode does beyond color */
-html[data-mode='neon'] :is(h1, .section-title) { text-shadow: 0 0 26px color-mix(in srgb, var(--hot) 60%, transparent); }
-html[data-mode='neon'] .eyebrow { text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); }
+html[data-mode='neon'] :is(h1, .section-title) { text-shadow: var(--halo), 0 0 26px color-mix(in srgb, var(--hot) 60%, transparent); }
+html[data-mode='neon'] .eyebrow { text-shadow: var(--halo), 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); }
 html[data-mode='neon'] .btn-primary { box-shadow: 0 0 24px color-mix(in srgb, var(--hot) 45%, transparent); }
 
 html[data-mode='terminal'] body::after { /* scanlines */
   content: ''; position: fixed; inset: 0; z-index: 60; pointer-events: none;
   background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px);
 }
-html[data-mode='terminal'] :is(h1, h2, h3) { letter-spacing: -0.03em; }
-html[data-mode='terminal'] .section-title::before { content: '$ '; content: '$ ' / ''; color: var(--accent); }
-html[data-mode='terminal'] h1::after { content: '_'; content: '_' / ''; color: var(--accent); }
-html[data-mode='terminal'][data-motion='on'] h1::after { animation: caret 1s steps(1) 4; } /* four blinks, then still */
+html[data-mode='terminal'] :is(h2, h3, h4) { font-family: var(--machine); font-weight: 400; letter-spacing: -0.02em; }
+html[data-mode='terminal'] h1:not(:has(.na))::after { content: '_'; content: '_' / ''; color: var(--accent); }
+html[data-mode='terminal'][data-motion='on'] h1:not(:has(.na))::after { animation: caret 1s steps(1) 4; } /* four blinks, then still */
 @keyframes caret { 50% { opacity: 0; } }
 @media print { html[data-mode='terminal'] body::after { display: none; } }
 

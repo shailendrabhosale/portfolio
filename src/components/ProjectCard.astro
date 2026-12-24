@@ -27,11 +27,9 @@ const { project: p } = Astro.props;
   h3 { font-size: 1.35rem; }
   .top { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
   .summary { color: var(--ink-2); }
-  .ticks { list-style: none; display: grid; gap: 0.45rem; font-size: 0.95rem; }
-  .ticks li { padding-left: 1.4rem; position: relative; color: var(--ink-2); }
-  .ticks li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .ticks { font-size: 0.95rem; }
   details { border-top: 1px solid var(--line); padding-top: 0.75rem; }
-  summary { cursor: pointer; font: 600 0.85rem/1 var(--mono); color: var(--ink); min-height: 44px; display: flex; align-items: center; }
+  summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; color: var(--ink); min-height: 44px; display: flex; align-items: center; }
   details ul { padding-left: 1.1rem; display: grid; gap: 0.5rem; color: var(--ink-2); font-size: 0.93rem; margin-top: 0.4rem; }
   .chips { margin-top: auto; }
   .links { display: flex; gap: 1.2rem; }

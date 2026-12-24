@@ -1,6 +1,7 @@
 import { pointerEffects } from './pointer';
-import { decode } from './decode';
-import { reveal } from './reveal';
+import { headline } from './headline';
+import { stir } from './stir';
+import { reveal, type } from './reveal';
 import { flow } from './flow';
 import { logo } from './logo';
 import { waveFrom } from './pulse';
@@ -11,9 +12,11 @@ import { readStored, resolveMotion, store, type MotionState } from './preference
  * Entry point. The page is complete without this file: it only adds motion on top.
  *
  * First load, one thing at a time:
- *   first visit   the text is readable and the grid is still. The logo builds (0 to 3.7 s), then light
- *                 runs out from it across the grid (3.7 to 4.9 s). Nothing else plays by itself.
- *   later visits  the logo is already there; only the light runs (1.2 s).
+ *   first visit   everything is readable, the name in unlit tiles. The Kernel S in the name opens and its
+ *                 light fills the other letters (0 to 3 s), then runs out across the grid (3 to 4.2 s).
+ *   later visits  the name is already lit; only the light runs across the grid (1.2 s).
+ *   after that    messages race across the dots of the first screen, the light runs through the name every four seconds with single tiles
+ *                 changing in between, and a slow current of light flows through the dot grid.
  *
  * Everything hangs off one AbortController, so switching motion off removes it all.
  */
@@ -33,20 +36,24 @@ function start(): void {
   for (const b of document.querySelectorAll('[data-motion-toggle]')) b.setAttribute('aria-pressed', String(state === 'on'));
 
   const firstVisit = 'intro' in html.dataset; // read before logo() clears it
-  // The canvas is decoration, so it loads after the page is readable.
+  // The canvases are decoration, so they load after the page is readable.
   idle(() => {
     if (signal.aborted) return;
-    void import('./backdrop').then(({ backdrop }) => {
+    void import('./stage').then(({ arena, backdrop }) => {
       if (signal.aborted) return;
       backdrop(state === 'on', signal);
-      const mark = document.querySelector('.brand .kernel');
+      const mark = document.querySelector('.na .kernel, .brand .kernel');
       if (state === 'on' && !firstVisit && mark) waveFrom(mark);
+      const board = document.querySelector<HTMLElement>('.intro');
+      if (board) arena(board, state === 'on', signal, firstVisit ? 3.4 : 0.4); // after the name, not during it
     });
   });
   if (state === 'off') return;
-  const name = document.querySelector<HTMLElement>('[data-decode]');
-  if (name) decode(name, signal);
-  logo(document, signal);
+  const name = headline(document, signal);
+  logo(document, signal, name?.light);
+  stir(document, signal);
+  const intro = document.querySelector('.intro');
+  if (intro) type(intro);
   reveal(document, signal);
   pointerEffects(document, signal);
 }

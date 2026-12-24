@@ -1,0 +1,7 @@
+---
+interface Props { run: string }
+const { run } = Astro.props;
+---
+{/* The site's own command line: the logo's name, its square as the prompt, and what was asked. It repeats
+    what the heading under it says, so screen readers skip it. motion/reveal.ts types it. */}
+<p class="cmd" aria-hidden="true"><span>kernel</span><i></i><span data-type>{run}</span></p>

@@ -1,8 +1,14 @@
-import { pulseFrom } from './pulse';
+/** Machine text appears letter by letter. Only the clip moves, so nothing shifts and the text is always there. */
+export function type(root: ParentNode, delay = 0): void {
+  root.querySelectorAll<HTMLElement>('[data-type]').forEach((el, i) => {
+    const letters = el.textContent?.length ?? 0;
+    el.animate([{ clipPath: 'inset(-20% 100% -20% 0)' }, { clipPath: 'inset(-20% 0 -20% 0)' }], { duration: letters * 34, delay: delay + i * 160, easing: `steps(${Math.max(1, letters)})`, fill: 'backwards' });
+  });
+}
 
 /** Blocks that rise into place on first view. Anything already on screen is left alone. */
 const TARGETS = [
-  '.section-title', '.section .lede', '.feat', '.card', '.roles > li',
+  '.cmd', '.section-title', '.section .lede', '.feat', '.card', '.roles > li',
   '.groups > div', '.principles > li', '#contact .links > li',
 ].join(',');
 
@@ -20,7 +26,7 @@ export function reveal(root: ParentNode, signal: AbortSignal): void {
       io.unobserve(el);
       if (!passed) {
         el.style.transitionDelay = `${Math.min(order++, 5) * 70}ms`;
-        if (el.matches('.section-title')) pulseFrom(el, 0.8);
+        if (el.matches('.cmd')) type(el, 250);
       }
       el.classList.replace('m-wait', 'm-in');
     }

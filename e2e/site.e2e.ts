@@ -81,14 +81,18 @@ test('the switch works by keyboard and the choice is there before the next first
   expect(await page.evaluate(() => (window as unknown as { early?: string }).early)).toBe('neon');
 });
 
-test('with motion on: the logo builds once per visit and everything reveals', async ({ page }) => {
+test('with motion on: the name lights up once per visit and everything reveals', async ({ page }) => {
   const problems = await open(page, { motion: 'on' });
-  const logo = page.locator('.brand .kernel');
+  const name = page.locator('h1 .na');
+  const logo = name.locator('.kernel');
+  await expect(name).toHaveAttribute('data-state', 'unlit');
   await expect(logo).toHaveAttribute('data-state', 'building');
-  await expect(page.locator('h1 [aria-hidden]'), 'the name stays readable while the logo builds').toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shailendra Bhosale');
+  await expect(page.locator('.brand .kernel'), 'one intro at a time').toHaveAttribute('data-state', 'done');
+  await expect(page.getByRole('heading', { level: 1, name: 'Shailendra Bhosale' })).toBeVisible();
   await expect(logo).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
   await expect(logo.locator('.k-lane')).toHaveCount(0);
+  await expect(name).toHaveAttribute('data-state', 'done');
+  await expect(name.locator('.na-c:not([data-lit])'), 'the light reached every tile').toHaveCount(0);
 
   await readThrough(page);
   await expect(page.locator('.m-wait')).toHaveCount(0);
@@ -99,7 +103,7 @@ test('with motion on: the logo builds once per visit and everything reveals', as
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
-  await expect(logo).toHaveAttribute('data-state', 'done', { timeout: 500 });
+  await expect(name).toHaveAttribute('data-state', 'done', { timeout: 500 });
   expect(problems).toEqual([]);
 });
 
@@ -128,6 +132,120 @@ test('switching modes with motion on ends in the right mode, even when rushed', 
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'neon');
   await page.waitForTimeout(900);
   await expect(page.locator('input[value=neon]')).toBeChecked();
+  expect(problems).toEqual([]);
+});
+
+test('the name runs from edge to edge, one whole line each, on every screen', async ({ page }) => {
+  await open(page, { motion: 'off' });
+  for (const [width, height] of [[320, 640], [390, 700], [390, 844], [820, 1180], [1088, 760], [1366, 660], [1440, 900], [1707, 850], [1920, 950]] as const) {
+    await page.setViewportSize({ width, height });
+    const at = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const lines = new Map<number, { left: number; right: number }>();
+      for (const el of document.querySelectorAll('.na-l, .na .kernel')) {
+        const b = el.getBoundingClientRect(), k = Math.round(b.top), l = lines.get(k);
+        lines.set(k, { left: Math.min(b.left, l?.left ?? Infinity), right: Math.max(b.right, l?.right ?? 0) });
+      }
+      const page = document.documentElement.clientWidth;
+      return { sides: [...lines.values()].flatMap((l) => [l.left, page - l.right]), gap: box('.na').top - box('.top .side').bottom, above: box('.na').top - box('.ctas').bottom, below: innerHeight - box('.na').bottom, logo: box('.na').top - box('.brand').bottom };
+    });
+    const name = `${width}x${height}`;
+    expect(at.sides, name).toHaveLength(4);
+    for (const side of at.sides) { expect(side, `${name}: every line reaches both edges`).toBeLessThan(18); expect(side, name).toBeGreaterThan(8); }
+    expect(at.logo, name).toBeGreaterThan(200);
+    expect(at.above, `${name}: no hole above the name`).toBeLessThan(width < 1056 ? 110 : 240);
+    if (width >= 1056) { expect(at.below, `${name}: it ends the screen, nothing cut off`).toBeGreaterThanOrEqual(0); expect(at.below, name).toBeLessThan(60); }
+  }
+});
+
+test('the messages have the whole first screen, and the counters touch nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); // a low window hides the counters
+  await open(page, { motion: 'on' });
+  await expect(page.locator('.hud')).toBeVisible();
+  for (const [width, height] of [[1440, 900], [1440, 790], [1030, 760], [820, 1180], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    const at = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const hud = box('.hud');
+      const hit = [...document.querySelectorAll('.na-l, .na .kernel, .facts, .btn, .tagline')].map((el) => el.getBoundingClientRect())
+        .some((r) => r.left < hud.right && r.right > hud.left && r.top < hud.bottom && r.bottom > hud.top);
+      return { hit, canvas: box('.intro canvas').width - document.documentElement.clientWidth, lane: box('.na').top - Math.max(box('.ctas').bottom, innerWidth >= 1056 ? hud.bottom : 0), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    });
+    expect(at, `${width}x${height}`).toMatchObject({ hit: false, canvas: 0, overflow: 0 });
+    expect(at.lane, `${width}x${height}: room for one lane above the name`).toBeGreaterThan(46);
+  }
+});
+
+test('messages arrive, take a block, and stop with the motion switch', async ({ page }) => {
+  test.setTimeout(90_000); // real seconds of play, on a machine without a graphics card
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const problems = await open(page, { motion: 'on' });
+  const drop = page.getByRole('button', { name: 'drop a block' });
+  const read = async (name: string) => Number(await page.locator(`[data-count="${name}"]`).textContent());
+  const painted = () => page.locator('.intro canvas').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
+  const took = await page.evaluate(() => new Promise<number>((done) => {
+    let n = 0, from = 0;
+    const next = (now: number) => { from ||= now; if (n++ === 10) done((now - from) / 10); else requestAnimationFrame(next); };
+    requestAnimationFrame(next);
+  }));
+  console.log(`${test.info().project.name}: ${took.toFixed(0)} ms per picture without a graphics card`);
+  await expect.poll(() => read('stored'), { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(await painted()).toBe(true);
+  const before = await read('stored');
+  await drop.click();
+  await drop.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.intro').click({ position: { x: 720, y: 420 } });
+  await expect.poll(() => read('stored'), { timeout: 40_000 }).toBeGreaterThan(before + 1);
+  expect(await read('lost')).toBe(0);
+  await page.locator('footer').getByRole('button', { name: 'Motion effects' }).click();
+  await expect(drop).toHaveCount(0);
+  await expect.poll(painted, { message: 'one still picture stays' }).toBe(true);
+  expect(problems).toEqual([]);
+});
+
+test('text on the dots has its soft border, text on a surface has none', async ({ page }) => {
+  await open(page, { motion: 'off' });
+  for (const at of ['.tagline', '.eyebrow span', '.facts dd', '#about .lede', '#contact .v', '.ftr p']) {
+    await expect(page.locator(at).first(), at).not.toHaveCSS('text-shadow', 'none');
+  }
+  for (const at of ['.btn', '.feat .summary', '.card .summary', 'header nav a']) await expect(page.locator(at).first(), at).toHaveCSS('text-shadow', 'none');
+});
+
+test.describe('on a laptop at 150%', () => {
+  test.use({ deviceScaleFactor: 1.5, viewport: { width: 1088, height: 760 } });
+  test('the pixel font sits on whole pixels and the first screen still fits', async ({ page, browserName }) => {
+    test.skip(browserName === 'firefox', 'ignores deviceScaleFactor in media queries');
+    await open(page, { motion: 'on' });
+    const size = await page.locator('.cmd').first().evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize) * devicePixelRatio);
+    expect(size).toBeCloseTo(22, 1);
+    const at = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return { hud: box('.na').top - box('.hud').bottom, facts: box('.facts').left - box('.tagline').right, name: innerHeight - box('.na').bottom };
+    });
+    expect(at.hud).toBeGreaterThan(0);
+    expect(at.facts).toBeGreaterThan(0);
+    expect(at.name).toBeGreaterThanOrEqual(0);
+  });
+});
+
+test('the machine font loads from the site itself', async ({ page }) => {
+  const problems = await open(page, { motion: 'off' });
+  await expect.poll(() => page.evaluate(() => document.fonts.check('16px "Departure Mono"'))).toBe(true);
+  await expect(page.locator('.cmd').first()).toHaveCSS('font-family', /Departure Mono/);
+  expect(problems).toEqual([]);
+});
+
+test('pointing at the name slides new tiles in and cleans up after itself', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a pointer');
+  const problems = await open(page, { motion: 'on' });
+  const name = page.locator('h1 .na');
+  await expect(name).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
+  const tile = name.locator('.na-c[data-t="up-lines"]').first();
+  const at = await tile.boundingBox();
+  await page.mouse.move(at!.x + at!.width / 2, at!.y + at!.height / 2);
+  await expect(name.locator('.na-c:has(.na-x + .na-x)').first()).toBeAttached();
+  await expect(name.locator('.na-x + .na-x')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 

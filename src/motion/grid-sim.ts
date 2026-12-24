@@ -23,6 +23,13 @@ interface Shock { x: number; y: number; age: number; power: number; radius: numb
 /** Floats per dot sent to the GPU: x, y, vx, vy, energy, scale. */
 export const STRIDE = 6;
 
+/** Where the dots are on a screen of this size. The messages on the first screen travel on the same grid. */
+export function lattice(width: number, height: number): { cell: number; cols: number; rows: number; x0: number; y0: number } {
+  const cell = Math.max(CELL, Math.sqrt((width * height) / MAX_DOTS));
+  const cols = Math.max(1, Math.floor(width / cell)), rows = Math.max(1, Math.floor(height / cell));
+  return { cell, cols, rows, x0: (width - (cols - 1) * cell) / 2, y0: (height - (rows - 1) * cell) / 2 };
+}
+
 export class GridSim {
   cols = 0;
   rows = 0;
@@ -41,9 +48,10 @@ export class GridSim {
   #reach = 1;
 
   resize(width: number, height: number): void {
-    this.cell = Math.max(CELL, Math.sqrt((width * height) / MAX_DOTS));
-    this.cols = Math.max(1, Math.floor(width / this.cell));
-    this.rows = Math.max(1, Math.floor(height / this.cell));
+    const { cell, cols, rows, x0, y0 } = lattice(width, height);
+    this.cell = cell;
+    this.cols = cols;
+    this.rows = rows;
     this.count = this.cols * this.rows;
     this.#reach = Math.hypot(width, height);
     const n = this.count * 2;
@@ -53,8 +61,6 @@ export class GridSim {
     this.#force = new Float32Array(n);
     this.#next = new Float32Array(n);
     this.instances = new Float32Array(this.count * STRIDE);
-    const x0 = (width - (this.cols - 1) * this.cell) / 2;
-    const y0 = (height - (this.rows - 1) * this.cell) / 2;
     for (let i = 0; i < this.count; i++) {
       this.#rest[i * 2] = x0 + (i % this.cols) * this.cell;
       this.#rest[i * 2 + 1] = y0 + Math.floor(i / this.cols) * this.cell;

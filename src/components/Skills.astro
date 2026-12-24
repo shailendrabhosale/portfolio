@@ -1,9 +1,10 @@
 ---
+import Command from './Command.astro';
 import { skills } from '../data/skills';
 ---
 <section id="skills" class="section" aria-labelledby="skills-title">
   <div class="wrap">
-    <p class="eyebrow">Toolbox</p>
+    <Command run="list toolbox" />
     <h2 id="skills-title" class="section-title">What I work with</h2>
     <p class="lede">Backend first. Every item here is used in a project above, not listed to fill space.</p>
     <dl class="groups">
@@ -18,8 +19,9 @@ import { skills } from '../data/skills';
 </section>
 
 <style>
-  .groups { margin: 2rem 0 0; display: grid; gap: 1.4rem 2.5rem; }
-  @media (min-width: 48rem) { .groups { grid-template-columns: 1fr 1fr; } }
-  dt { font: 600 0.82rem/1 var(--mono); color: var(--ink); margin-bottom: 0.7rem; }
+  .groups { margin: 2rem 0 0; border-bottom: 1px solid var(--line); }
+  .groups div { display: grid; gap: 0.2rem 2rem; padding-block: 0.95rem; border-top: 1px solid var(--line); }
+  @media (min-width: 48rem) { .groups div { grid-template-columns: 11rem 1fr; align-items: baseline; } }
+  dt { font-weight: 600; }
   dd { margin: 0; }
 </style>

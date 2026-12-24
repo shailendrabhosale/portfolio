@@ -1,0 +1,42 @@
+/* The name in tiles. --t is one tile. SHAILENDRA is 32.4 of them wide and BHOSALE 23.6.
+   On every screen each line stays whole and fills the width at its own size.
+   Positions come from attributes, not style="", because the CSP blocks those. */
+.na { display: block; container-type: inline-size; }
+.na-sheet { position: absolute; }
+.na-row { --t: 2.6vw; display: flex; gap: calc(0.6 * var(--t)); }
+@supports (width: 1cqi) {
+  .na-row { --t: calc(100cqi / 32.4); }
+  .na-last { --t: calc(100cqi / 23.6); }
+}
+/* In a very low, wide window two full lines are too tall: BHOSALE takes the size of the first line. */
+@media (min-width: 66rem) and (min-aspect-ratio: 11 / 5) { .na-last { --t: calc(100cqi / 32.4); } }
+.na-last { margin-top: calc(0.4 * var(--t)); }
+.na-l { position: relative; flex: none; width: calc(3 * var(--t)); height: calc(3 * var(--t)); }
+.na-l[data-cols='1'] { width: var(--t); }
+.na-l[data-cols='2'] { width: calc(2 * var(--t)); }
+.na-row .na-s { --k-size: calc(3 * var(--t)); }
+
+.na-c { position: absolute; top: 0; left: 0; width: var(--t); height: var(--t); clip-path: inset(3%); color: var(--ink); }
+.na-c[data-hot] { color: var(--hot); }
+.na-c[data-at^='1'] { top: var(--t); }
+.na-c[data-at^='2'] { top: calc(2 * var(--t)); }
+.na-c[data-at$='1'] { left: var(--t); }
+.na-c[data-at$='2'] { left: calc(2 * var(--t)); }
+.na-x, .na-x svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.na-x svg { fill: currentColor; overflow: visible; }
+
+/* First visit: the name is there from the first paint, unlit, until the light reaches each tile.
+   If the script never comes, it lights up by itself after four seconds. */
+.na[data-state='unlit'] .na-c:not([data-lit]) .na-x { color: var(--line); }
+.na .kernel[data-state='building'] .k-s { visibility: visible; }
+.na .kernel[data-state='building'] .k-s .k-i { fill: var(--line); }
+html[data-intro] .na .kernel[data-play] :is(.k-s, .k-b) { animation: none; }
+html[data-intro] .na .k-s .k-i { animation: na-unlit 4s steps(1) backwards; }
+html[data-intro] .na .na-x { animation: na-unlit 4s steps(1) backwards; }
+@keyframes na-unlit { from { color: var(--line); fill: var(--line); } }
+
+/* In the name the S stays an S: hovering it sends the light instead. */
+.na .kernel:hover .k-s:has(+ .k-b) { transform: none; }
+.na .kernel:hover .k-b { transform: translateX(-106%); }
+
+html[data-mode='neon'] .na-row { filter: drop-shadow(0 0 calc(0.45 * var(--t)) color-mix(in srgb, var(--hot) 45%, transparent)); }

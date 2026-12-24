@@ -28,13 +28,15 @@ html = html
   .replace(/<link rel="stylesheet" href="(\/_astro\/[^"]+)"[^>]*>/g, (_, f) => `<style>${readFileSync(dist + f.slice(1), 'utf8')}</style>`)
   .replace(/<script type="module" src="[^"]+"><\/script>/g, '')
   .replace(/<script src="(\/_astro\/[^"]+)"><\/script>/g, (_, f) => `<script>${readFileSync(dist + f.slice(1), 'utf8')}</script>`)
-  .replace(/<link rel="(?:icon|sitemap|canonical)"[^>]*>/g, '')
+  .replace(/<link rel="(?:icon|sitemap|canonical|preload)"[^>]*>/g, '')
   .replace(/href="\/#/g, () => 'href="#')
   .replace(/href="\/"/g, () => 'href="#main"')
   .replace(/href="(\/[\w.-]+\.pdf)"/g, (_, f) => `href="${site}${f}"`)
-  .replace(/(<title>)[^<]*(<\/title>)/, (_, a, b) => `${a}Portfolio motion preview${b}<meta name="claude:search" content="Preview of a backend developer portfolio with a motion layer: a reactive dot-grid background, a decoding name, scroll reveals, lit cards and a chat message simulation you can run. An animated tile-built S logo and a switch for four color modes: light, dark, neon and terminal.">`)
+  .replace(/(<title>)[^<]*(<\/title>)/, (_, a, b) => `${a}Portfolio motion preview${b}`)
   .replace('</body>', () => `<script type="module">${js}</script></body>`);
 
 if (/(?:src|href)="\//.test(html)) throw new Error('a root-relative URL is left in the preview');
+// The page is one file, so the font travels inside it.
+html = html.replace(/url\((\/_astro\/[^)]+\.woff2)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(dist + f.slice(1)).toString('base64')})`);
 writeFileSync(out, html);
 console.log(`${out}: ${(html.length / 1024).toFixed(0)} KB`);

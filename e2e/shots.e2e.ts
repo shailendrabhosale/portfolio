@@ -9,7 +9,7 @@ for (const [screen, [width, height]] of Object.entries(SCREENS)) {
     test(`${screen} ${mode}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await open(page, { mode, motion: 'on' });
-      await expect(page.locator('.brand .kernel')).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
+      await expect(page.locator('h1 .na')).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
       await page.screenshot({ path: `shots/${screen}-${mode}-top.png` });
       await page.getByRole('button', { name: 'Color mode' }).click();
       await page.screenshot({ path: `shots/${screen}-${mode}-switch.png` });

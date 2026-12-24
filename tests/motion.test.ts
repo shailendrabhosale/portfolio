@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { GridSim, STRIDE, WAVE_SECONDS } from '../src/motion/grid-sim';
+import { pace, struggling } from '../src/motion/pace';
+import { GridSim, STRIDE, WAVE_SECONDS, lattice } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
-import { frameText } from '../src/motion/decode';
-import { parseHex } from '../src/motion/backdrop';
+import { direction, nextTile } from '../src/motion/headline';
+import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
+import { current } from '../src/motion/backdrop';
+import { parseHex } from '../src/motion/hex';
+import { Arena } from '../src/motion/arena-model';
+import { nearest } from '../src/motion/arena-draw';
 import { readFileSync } from 'node:fs';
 
 const settle = (sim: GridSim, seconds: number) => {
@@ -90,12 +95,148 @@ describe('dot grid', () => {
   });
 });
 
-describe('helpers', () => {
-  it('scrambles only what is not yet revealed, and keeps spaces', () => {
-    expect(frameText([...'ab cd'], 2, () => 0).join('')).toBe('ab aa');
+describe('the messages on the first screen', () => {
+  const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /** Text, facts and the name as boxes of dots, on a laptop, on a short window, on one with a single free lane and on a phone. The name goes from edge to edge. */
+  const PAGES = {
+    laptop: [64, 38, [[7, 2, 29, 13], [41, 2, 57, 15], [1, 21, 63, 26], [1, 28, 63, 37]]],
+    short: [64, 28, [[7, 2, 29, 12], [41, 2, 57, 9], [1, 15, 63, 19], [1, 21, 63, 28]]],
+    low: [61, 26, [[7, 0, 29, 11], [41, 0, 57, 8], [1, 13, 60, 17], [1, 18, 60, 26]]],
+    phone: [16, 33, [[1, 1, 15, 14], [1, 22, 15, 32]]],
+  } as const;
+  const page = (name: keyof typeof PAGES, seed: number) => {
+    const [cols, rows, boxes] = PAGES[name];
+    const solid = (u: number, z: number) => boxes.some(([l, t, r, b]) => u >= l && u <= r && z >= t && z <= b);
+    return { a: new Arena(cols, rows, solid, dice(seed)), solid, cols, rows };
+  };
+  for (const name of ['laptop', 'short', 'phone'] as const) {
+    it(`${name}: stores each message once and loses none, whatever falls in the way`, () => {
+      const { a, solid, cols, rows } = page(name, 7);
+      const random = dice(3);
+      let quiet = 0;
+      for (let i = 0; i < 60 * 150; i++) {
+        const before = a.delivered;
+        a.step(1 / 60);
+        if (random() < 0.008) a.drop(Math.floor(random() * (cols + 1)), Math.floor(random() * (rows + 1)));
+        quiet = a.delivered > before ? 0 : quiet + 1;
+        if (a.lost || quiet > 60 * 60) throw new Error(`lost ${a.lost}, quiet for ${quiet / 60} s`);
+        if (i % 20) continue;
+        const taken = a.runners.flatMap((r) => r.path.slice(Math.floor(r.tail)));
+        const keys = taken.map((p) => `${p.u},${p.z}`);
+        expect(new Set(keys).size, 'no two walls cross').toBe(keys.length);
+        expect(taken.some((p) => solid(p.u, p.z)), 'never over the page').toBe(false);
+        for (const b of a.blocks) expect(solid(b.u, b.z)).toBe(false);
+        for (const r of a.runners) r.path.slice(1).forEach((p, k) => expect(Math.abs(p.u - r.path[k]!.u) + Math.abs(p.z - r.path[k]!.z)).toBe(1));
+      }
+      expect(a.delivered).toBeGreaterThan(5);
+      expect(a.resent).toBeGreaterThan(0);
+      expect(a.duplicates, 'a second copy arrives').toBeGreaterThan(0);
+      expect(a.stored.size).toBeLessThanOrEqual(a.sent);
+      expect(a.stored.size).toBeGreaterThanOrEqual(a.delivered);
+    });
+  }
+  it('keeps a single free lane busy', () => {
+    for (const seed of [3, 5, 11]) {
+      const { a } = page('low', seed);
+      let busy = 0;
+      for (let i = 0; i < 60 * 120; i++) { a.step(1 / 60); if (a.runners.length) busy++; }
+      expect(busy / (60 * 120), `seed ${seed}`).toBeGreaterThan(0.75);
+      expect(a.stored.size).toBeGreaterThan(5);
+    }
   });
+  it('goes around a block, and starts again after a hit', () => {
+    const { a } = page('laptop', 5);
+    while (!a.runners.length) a.step(1 / 60);
+    const r = a.runners[0]!;
+    const way = r.path[Math.floor(r.at) + 9]!;
+    expect(a.drop(way.u, way.z).map((e) => e.type)).toEqual(['block']);
+    expect(a.rerouted).toBe(1);
+    expect(r.path).not.toContainEqual(way);
+    expect(r.path.at(-1)!.u).toBe(64);
+    expect(a.ahead(r, 0).map((e) => e.type)).toEqual(['crash']);
+    expect([r.state, a.resent, a.lost]).toEqual(['dead', 1, 0]);
+  });
+  it('takes no block on text or on a wall of light', () => {
+    const { a } = page('laptop', 5);
+    while (!a.runners.length) a.step(1 / 60);
+    for (let i = 0; i < 60; i++) a.step(1 / 60);
+    const behind = a.runners[0]!.path[2]!;
+    expect(a.drop(behind.u, behind.z)).toEqual([]);
+    expect(a.drop(10, 5)).toEqual([]);
+    expect(a.drop(-3, 900)).toEqual([]);
+  });
+  it('travels on the same dots as the background', () => {
+    const sim = new GridSim();
+    sim.resize(1440, 900);
+    const dots = lattice(1440, 900);
+    expect(sim.instances[0]).toBeCloseTo(dots.x0);
+    expect(sim.instances[(sim.cols + 1) * STRIDE + 1]).toBeCloseTo(dots.y0 + dots.cell);
+    expect(nearest({ w: 1440, h: 900, ...dots }, dots.x0 + 3.4 * dots.cell, dots.y0 + 6.6 * dots.cell)).toEqual({ u: 3, z: 7 });
+  });
+});
+
+describe('the current in the grid', () => {
+  it('flows on slowly and never goes dark or glaring', () => {
+    for (let t = 0; t < 60; t++) {
+      expect(current(t + 1)[0]).toBeGreaterThan(current(t)[0]);
+      expect(current(t)[1]).toBeGreaterThan(0.25);
+      expect(current(t)[1]).toBeLessThan(0.85);
+    }
+  });
+});
+
+describe('the pace on a slow machine', () => {
+  it('leaves a normal one alone, also a phone that saves power, and forgives one hiccup', () => {
+    for (const took of [8, 16, 33, 400, 33, 16]) expect(pace(took)).toBe(0);
+    expect(struggling()).toBe(false);
+  });
+  it('rests as long as it draws while every picture is slow, and recovers', () => {
+    for (let i = 0; i < 4; i++) pace(300);
+    expect(struggling()).toBe(true);
+    expect(pace(300)).toBe(300);
+    expect(pace(5000), 'never longer than a second').toBe(1000);
+    expect(pace(16)).toBe(0);
+    expect(struggling()).toBe(false);
+  });
+});
+
+describe('helpers', () => {
   it('reads long and minified hex', () => {
     expect(parseHex(' #fff')).toEqual([1, 1, 1]);
     expect(parseHex('#0b6b4f')[1]).toBeCloseTo(107 / 255);
+  });
+});
+
+describe('the name in tiles', () => {
+  const LETTERS = [...FIRST_NAME, ...LAST_NAME];
+  it('spells the name after its S', () => {
+    expect(FIRST_NAME.map((l) => l.char).join('')).toBe('HAILENDRA');
+    expect(LAST_NAME.map((l) => l.char).join('')).toBe('BHOSALE');
+  });
+  it('gives every letter one light, tiles inside its grid and no tile twice', () => {
+    for (const { char, cols, cells } of LETTERS) {
+      expect(cells.filter((c) => c.core), char).toHaveLength(1);
+      expect(new Set(cells.map((c) => c.at)).size, char).toBe(cells.length);
+      for (const c of cells) expect(Number(c.at[1]), char).toBeLessThan(cols);
+    }
+  });
+  it('is as wide as the style sheet says, so each line fills the screen', () => {
+    const width = (line: readonly { cols: number }[], first = 0) => line.reduce((w, l) => w + l.cols + 0.6, first) - 0.6;
+    expect(width(FIRST_NAME, 3.6), 'with the S').toBeCloseTo(32.4);
+    expect(width(LAST_NAME)).toBeCloseTo(23.6);
+  });
+  it('only ever shows tiles that are on the sheet', () => {
+    const ids = SHEET.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const { shape, fill } of LETTERS.flatMap((l) => l.cells)) {
+      let tile = `${shape}-${fill}`;
+      for (let i = 0; i < 3; i++) { expect(ids).toContain(tile); tile = nextTile(tile); }
+    }
+  });
+  it('keeps solid tiles, swaps patterns and slides along the lines', () => {
+    expect(nextTile('tl-solid')).toBe('tl-solid');
+    expect(nextTile(nextTile('up-lines'))).toBe('up-lines');
+    expect(direction('up-dots', 1)).toEqual([0, 1]);
+    expect(direction('sq-lines', 2)).toEqual([-1, 0]);
   });
 });

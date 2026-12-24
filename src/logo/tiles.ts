@@ -41,7 +41,7 @@ function at(id: TileId, r: number, a: number): Point {
 }
 
 /** Piece of a lane between radii v0 and v1. */
-function seg(id: TileId, v0: number, v1: number): string {
+export function seg(id: TileId, v0: number, v1: number): string {
   const p = (r: number, a: number) => at(id, r, a).map(round2).join(' ');
   if (!ROUND[id]) return `M${p(v1, 0)}L${p(v1, 1)}L${p(v0, 1)}L${p(v0, 0)}Z`;
   const inner = v0 > 0.01 ? `A${round2(v0)} ${round2(v0)} 0 0 0 ${p(v0, 0)}Z` : 'Z';
@@ -56,13 +56,13 @@ const solid = (id: TileId): Lane[] => {
   const p = S / 6;
   return range(6, (i) => ({ u: i / 5, d: seg(id, Math.max(0, i * p - 3), (i + 1) * p) }));
 };
-const stripes = (id: TileId): Lane[] => {
+export const stripes = (id: TileId): Lane[] => {
   const n = 6, duty = 0.5;
   const p = S / (n - 1 + duty);
   return range(n, (i) => ({ u: i / (n - 1), d: seg(id, i * p, (i + duty) * p) }));
 };
 /** arc: dots keep their spacing around a corner instead of fanning out. */
-const dots = (id: TileId, arc = false): Lane[] => {
+export const dots = (id: TileId, arc = false): Lane[] => {
   const n = 5, size = 0.34;
   const p = S / n;
   return range(n, (j) => {

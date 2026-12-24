@@ -1,4 +1,5 @@
 ---
+import Command from './Command.astro';
 import { profile } from '../data/site';
 const principles = [
   { k: 'Correct first', v: 'I rank correctness above speed and write the invariants down before the code.' },
@@ -10,7 +11,7 @@ const principles = [
 <section id="about" class="section" aria-labelledby="about-title">
   <div class="wrap grid">
     <div>
-      <p class="eyebrow">About</p>
+      <Command run="print principles" />
       <h2 id="about-title" class="section-title">How I build</h2>
       <p class="lede">
         I'm a {profile.education.year} computer engineering graduate with three internships behind me, focused on backend systems in Java and Spring Boot.
@@ -26,7 +27,7 @@ const principles = [
       </dl>
     </div>
     <ul class="principles">
-      {principles.map((p) => <li data-spot><strong>{p.k}</strong><span>{p.v}</span></li>)}
+      {principles.map((p) => <li><strong>{p.k}</strong><span>{p.v}</span></li>)}
     </ul>
   </div>
 </section>
@@ -36,9 +37,9 @@ const principles = [
   @media (min-width: 56rem) { .grid { grid-template-columns: 1.2fr 1fr; align-items: start; } }
   .facts { margin: 1.75rem 0 0; display: grid; gap: 0.6rem; }
   .facts div { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
-  dt { font: 600 0.82rem/1.65 var(--mono); color: var(--ink-3); min-width: 8rem; }
+  dt { color: var(--ink-3); min-width: 8rem; }
   dd { margin: 0; }
-  .principles { list-style: none; display: grid; gap: 0.75rem; }
-  .principles li { display: grid; gap: 0.2rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .principles { list-style: none; border-bottom: 1px solid var(--line); }
+  .principles li { display: grid; gap: 0.15rem; padding-block: 1rem; border-top: 1px solid var(--line); }
   .principles span { color: var(--ink-2); font-size: 0.95rem; }
 </style>

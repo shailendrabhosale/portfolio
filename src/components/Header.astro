@@ -3,6 +3,8 @@ import { profile } from '../data/site';
 import { resumeHref } from '../data/resume';
 import Kernel from './Kernel.astro';
 import ModeSwitch from './ModeSwitch.astro';
+// One intro per page: on the home page it belongs to the name.
+const home = Astro.url.pathname === '/';
 const nav = [
   { href: '/#work', label: 'Work' },
   { href: '/#experience', label: 'Experience' },
@@ -13,7 +15,7 @@ const nav = [
 <header class="hdr">
   <div class="wrap row">
     <a class="brand" href="/" aria-label={`${profile.name}, home`}>
-      <Kernel play="load" /><span class="rest">{profile.shortName.toLowerCase()}</span>
+      <Kernel play={home ? undefined : 'load'} />
     </a>
     <nav aria-label="Primary">
       <ul>
@@ -33,7 +35,7 @@ const nav = [
     border-bottom: 1px solid var(--line);
   }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; }
-  .brand { display: inline-flex; align-items: center; gap: 0.7rem; min-height: 44px; font: 600 1rem/1 var(--mono); color: var(--ink); text-decoration: none; }
+  .brand { display: inline-flex; align-items: center; min-height: 44px; }
   ul { display: flex; gap: clamp(0.4rem, 2vw, 1.4rem); list-style: none; align-items: center; }
   a:not(.brand) {
     display: inline-flex; align-items: center; min-height: 44px;
@@ -41,7 +43,6 @@ const nav = [
   }
   a:not(.brand):hover { color: var(--ink); }
   .cv { color: var(--accent) !important; font-weight: 600; }
-  @media (max-width: 34rem) { .rest { display: none; } }
   @media (max-width: 46rem) { li:nth-child(2), li:nth-child(3) { display: none; } }
   .ms { margin-left: 0.3rem; }
 </style>

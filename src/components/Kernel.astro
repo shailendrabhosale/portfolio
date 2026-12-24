@@ -2,7 +2,7 @@
 import '../styles/kernel.css';
 import { LEFT, TILES, flat, flatB } from '../logo/tiles';
 import type { HTMLAttributes } from 'astro/types';
-interface Props extends HTMLAttributes<'span'> { play?: 'load' | 'view'; label?: string }
+interface Props extends HTMLAttributes<'span'> { play?: 'load' | 'view' | undefined; label?: string }
 // ...rest carries the parent's style scope; without it, sizes set by a parent are ignored.
 const { play, label, class: cls, ...rest } = Astro.props;
 ---
