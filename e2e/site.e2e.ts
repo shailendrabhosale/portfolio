@@ -159,6 +159,7 @@ test('the name runs from edge to edge, one whole line each, on every screen', as
 });
 
 test('the messages have the whole first screen, and the counters touch nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); // a low window hides the counters
   await open(page, { motion: 'on' });
   await expect(page.locator('.hud')).toBeVisible();
   for (const [width, height] of [[1440, 900], [1440, 790], [1030, 760], [820, 1180], [390, 844]] as const) {
@@ -176,11 +177,18 @@ test('the messages have the whole first screen, and the counters touch nothing',
 });
 
 test('messages arrive, take a block, and stop with the motion switch', async ({ page }) => {
+  test.setTimeout(90_000); // real seconds of play, on a machine without a graphics card
   await page.setViewportSize({ width: 1440, height: 900 });
   const problems = await open(page, { motion: 'on' });
   const drop = page.getByRole('button', { name: 'drop a block' });
   const read = async (name: string) => Number(await page.locator(`[data-count="${name}"]`).textContent());
   const painted = () => page.locator('.intro canvas').evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0));
+  const took = await page.evaluate(() => new Promise<number>((done) => {
+    let n = 0, from = 0;
+    const next = (now: number) => { from ||= now; if (n++ === 10) done((now - from) / 10); else requestAnimationFrame(next); };
+    requestAnimationFrame(next);
+  }));
+  console.log(`${test.info().project.name}: ${took.toFixed(0)} ms per picture without a graphics card`);
   await expect.poll(() => read('stored'), { timeout: 30_000 }).toBeGreaterThan(0);
   expect(await painted()).toBe(true);
   const before = await read('stored');

@@ -36,21 +36,16 @@ function start(): void {
   for (const b of document.querySelectorAll('[data-motion-toggle]')) b.setAttribute('aria-pressed', String(state === 'on'));
 
   const firstVisit = 'intro' in html.dataset; // read before logo() clears it
-  // The canvas is decoration, so it loads after the page is readable.
+  // The canvases are decoration, so they load after the page is readable.
   idle(() => {
     if (signal.aborted) return;
-    void import('./backdrop').then(({ backdrop }) => {
+    void import('./stage').then(({ arena, backdrop }) => {
       if (signal.aborted) return;
       backdrop(state === 'on', signal);
       const mark = document.querySelector('.na .kernel, .brand .kernel');
       if (state === 'on' && !firstVisit && mark) waveFrom(mark);
-    });
-  });
-  const board = document.querySelector<HTMLElement>('.intro');
-  if (board) idle(() => {
-    if (signal.aborted) return;
-    void import('./arena').then(({ arena }) => {
-      if (!signal.aborted) arena(board, state === 'on', signal, firstVisit ? 3.4 : 0.4); // after the name, not during it
+      const board = document.querySelector<HTMLElement>('.intro');
+      if (board) arena(board, state === 'on', signal, firstVisit ? 3.4 : 0.4); // after the name, not during it
     });
   });
   if (state === 'off') return;

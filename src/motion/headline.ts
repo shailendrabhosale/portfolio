@@ -39,6 +39,7 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   let turn = 0;
   let seen = true;
   let over = false;
+  let under: Element | null = null; // the tile the pointer is on
 
   const later = (fn: () => void, ms: number) => {
     const id = setTimeout(() => { timers.delete(id); fn(); }, ms);
@@ -105,14 +106,16 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   const touch = (e: PointerEvent) => {
     if (art.dataset['state'] !== 'done' || !(e.target instanceof Element)) return;
     const cell = e.target.closest<HTMLElement>('.na-c');
-    if (!cell) return;
+    // A tile that slides in under a resting pointer counts as a new touch for the browser, not for us.
+    if (!cell || (cell === under && e.type === 'pointerover')) return;
+    under = cell;
     if (!moving.has(cell)) heat(cell);
     slide(cell, nextTile(cell.dataset['t'] ?? ''));
   };
   art.addEventListener('pointerover', touch, { signal });
   art.addEventListener('pointerdown', touch, { signal });
   art.addEventListener('pointerenter', () => { over = true; }, { signal });
-  art.addEventListener('pointerleave', () => { over = false; }, { signal });
+  art.addEventListener('pointerleave', () => { over = false; under = null; }, { signal });
   mark.addEventListener('pointerenter', () => { if (art.dataset['state'] === 'done' && !moving.size) run(); }, { signal });
 
   const io = new IntersectionObserver((entries) => { seen = entries.at(-1)?.isIntersecting ?? true; });

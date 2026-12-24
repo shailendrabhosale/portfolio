@@ -3,6 +3,7 @@ import { age, draw, nearest, react, TALL, type Board, type Look, type Rgb, type 
 import { lattice } from './grid-sim';
 import { parseHex } from './hex';
 import { onModeChange } from './mode';
+import { pace } from './pace';
 
 /** What the messages have to go around, and how much room it wants. */
 const SOLID = '.eyebrow, .tagline, .btn, .facts, .na-l, .na .kernel, .hud';
@@ -20,7 +21,9 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
   let scene: Scene | undefined;
   let layout = '';
   let raf = 0;
-  let last = 0;
+  let nap: ReturnType<typeof setTimeout> | undefined;
+  let last = 0; // when the last picture was drawn; 0 after a pause
+  let light = false; // fewer pixels on a slow machine
   let seen = true;
 
   const paint = () => { if (scene) draw(g, board, look, scene); };
@@ -41,15 +44,32 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     }
   };
   const frame = (now: number) => {
-    raf = 0;
-    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    // Small steps, so messages keep their speed when pictures come slowly.
+    let time = last ? Math.min(1, (now - last) / 1000) : 0.016;
     last = now;
-    if (scene) { play(scene.arena.step(dt)); age(scene, dt); paint(); }
+    if (scene) {
+      for (; time > 0; time -= 0.05) { const dt = Math.min(0.05, time); play(scene.arena.step(dt)); age(scene, dt); }
+      paint();
+    }
+    raf = 0;
     wake();
   };
   const wake = () => {
-    if (!live || raf || !scene || !seen || document.hidden || signal.aborted) return;
-    raf = requestAnimationFrame((now) => { if (now - last > 200) last = now; frame(now); });
+    if (!live || raf || !scene || signal.aborted) return;
+    if (!seen || document.hidden) { last = 0; return; }
+    raf = requestAnimationFrame((now) => {
+      const wait = last ? pace(now - last) : 0;
+      if (!wait) { frame(now); return; }
+      if (!light) { light = true; size(); }
+      nap = setTimeout(() => { raf = requestAnimationFrame(frame); }, wait);
+    });
+  };
+
+  const size = () => {
+    const { w, h } = board, ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt((light ? 1.3e6 : 5e6) / (w * h)));
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
   };
 
   /** Reads the page: where the dots are and what stands on them. A changed page starts over. */
@@ -69,10 +89,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     const now = [w, h, ...boxes.flat()].map(Math.round).join();
     if (now === layout) return;
     layout = now;
-    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (w * h)));
-    canvas.width = Math.round(w * ratio);
-    canvas.height = Math.round(h * ratio);
-    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    size();
     const solid = (u: number, z: number) => {
       const x = board.x0 + u * board.cell, y = board.y0 + z * board.cell;
       return boxes.some(([l, r, t, b]) => x > l && x < r && y > t && y < b);
@@ -92,7 +109,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
   ro.observe(host);
   void document.fonts?.ready.then(() => { if (!signal.aborted) measure(); });
   onModeChange(() => { colors(); measure(); }, signal); // terminal mode sets the text in another font
-  signal.addEventListener('abort', () => { cancelAnimationFrame(raf); ro.disconnect(); hud.hidden = true; g.clearRect(0, 0, canvas.width, canvas.height); }, { once: true });
+  signal.addEventListener('abort', () => { cancelAnimationFrame(raf); clearTimeout(nap); ro.disconnect(); hud.hidden = true; g.clearRect(0, 0, canvas.width, canvas.height); }, { once: true });
   if (!live) return;
 
   host.addEventListener('click', (e) => {

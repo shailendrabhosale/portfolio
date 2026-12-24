@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pace, struggling } from '../src/motion/pace';
 import { GridSim, STRIDE, WAVE_SECONDS, lattice } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
@@ -181,6 +182,21 @@ describe('the current in the grid', () => {
       expect(current(t)[1]).toBeGreaterThan(0.25);
       expect(current(t)[1]).toBeLessThan(0.85);
     }
+  });
+});
+
+describe('the pace on a slow machine', () => {
+  it('leaves a normal one alone, also a phone that saves power, and forgives one hiccup', () => {
+    for (const took of [8, 16, 33, 400, 33, 16]) expect(pace(took)).toBe(0);
+    expect(struggling()).toBe(false);
+  });
+  it('rests as long as it draws while every picture is slow, and recovers', () => {
+    for (let i = 0; i < 4; i++) pace(300);
+    expect(struggling()).toBe(true);
+    expect(pace(300)).toBe(300);
+    expect(pace(5000), 'never longer than a second').toBe(1000);
+    expect(pace(16)).toBe(0);
+    expect(struggling()).toBe(false);
   });
 });
 

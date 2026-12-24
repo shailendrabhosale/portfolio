@@ -1,3 +1,4 @@
+import { struggling } from './pace';
 import { pulse } from './pulse';
 
 export const MODES = ['light', 'dark', 'neon', 'terminal'] as const;
@@ -61,7 +62,7 @@ const change = oneAtATime((update) => document.startViewTransition(update));
 
 /** Opens the new mode as a growing circle where the browser supports it; otherwise it just switches. */
 function applyFrom(mode: Mode, origin: Element | null, animated: boolean): void {
-  const transition = change(() => apply(mode), animated && !!origin && 'startViewTransition' in document);
+  const transition = change(() => apply(mode), animated && !!origin && 'startViewTransition' in document && !struggling());
   if (!transition || !origin) return;
   const r = origin.getBoundingClientRect();
   const x = r.left + r.width / 2;

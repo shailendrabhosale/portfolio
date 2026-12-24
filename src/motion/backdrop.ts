@@ -2,6 +2,7 @@ import { GridSim, STRIDE } from './grid-sim';
 import { onPulse } from './pulse';
 import { onModeChange } from './mode';
 import { parseHex } from './hex';
+import { struggling } from './pace';
 
 /** The light in the grid: two slow currents that bend around each other and never repeat on screen. The whole
  *  grid swells and sinks with a long breath, and never goes fully dark. Returns how far it has flowed, how bright. */
@@ -17,7 +18,7 @@ const VERT = `#version 300 es
 layout(location=0) in vec2 corner;
 layout(location=1) in vec4 motion;
 layout(location=2) in vec2 state;
-uniform vec2 res; uniform vec2 flow; uniform vec3 base; uniform vec3 active_; uniform vec3 hot; uniform vec3 cool;
+uniform vec2 res; uniform vec2 flow; uniform vec3 active_; uniform vec3 hot; uniform vec3 cool;
 out vec2 local; out float len; out float radius; out float energy; out float aura; out vec3 glow;
 float ribbon(vec2 p, float t, float turn){
   vec2 warp = vec2(sin(p.y * 1.9 + t * 0.9) + 0.5 * sin(p.x * 1.1 - t * 0.6), cos(p.x * 1.5 - t * 0.7) + 0.5 * cos(p.y * 2.3 + t * 0.5));
@@ -127,8 +128,8 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
     const moving = sim.step(dt);
     draw(moving || !still);
     still = !moving;
-    if (moving) raf = requestAnimationFrame(frame);
-    else nap = setTimeout(wake, FRAME);
+    if (moving && !struggling()) raf = requestAnimationFrame(frame);
+    else nap = setTimeout(wake, struggling() ? 10 * FRAME : FRAME);
   };
   /** While the dots are at rest only the light moves: the same dots, a new time. A hidden tab draws nothing. */
   const wake = () => {
