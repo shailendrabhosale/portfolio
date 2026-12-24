@@ -5,7 +5,7 @@ import StatusBadge from './StatusBadge.astro';
 interface Props { project: Project }
 const { project: p } = Astro.props;
 ---
-<article class="feat" aria-labelledby={`p-${p.slug}`}>
+<article class="feat" data-spot aria-labelledby={`p-${p.slug}`}>
   <header>
     <StatusBadge status={p.status} note={p.statusNote} />
     <h3 id={`p-${p.slug}`}>{p.name}</h3>

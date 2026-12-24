@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { GridSim, STRIDE } from '../src/motion/grid-sim';
+import { MessageStore, plan } from '../src/motion/flow-model';
+import { resolveMotion } from '../src/motion/preference';
+import { frameText } from '../src/motion/decode';
+import { parseHex } from '../src/motion/backdrop';
+import { readFileSync } from 'node:fs';
+
+const settle = (sim: GridSim, seconds: number) => {
+  for (let i = 0; i < seconds * 60; i++) if (!sim.step(1 / 60)) return i / 60;
+  return null;
+};
+
+describe('motion preference', () => {
+  it('follows the OS until the visitor chooses', () => {
+    expect(resolveMotion(null, true)).toBe('off');
+    expect(resolveMotion(null, false)).toBe('on');
+    expect(resolveMotion('on', true)).toBe('on');
+    expect(resolveMotion('off', false)).toBe('off');
+    expect(resolveMotion('junk', true)).toBe('off');
+  });
+});
+
+describe('message simulation', () => {
+  it('stores one row when the reply is lost and the client retries', () => {
+    const store = new MessageStore();
+    const steps = plan(store, 'm-1', true);
+    expect(steps.filter((s) => s.type === 'attempt')).toHaveLength(2);
+    expect(store.rows).toBe(1);
+    expect(steps.at(-1)).toMatchObject({ say: 'client: got seq 1. Sent twice, stored once.' });
+  });
+  it('keeps the sequence gapless across retries', () => {
+    const store = new MessageStore();
+    plan(store, 'm-1', true);
+    plan(store, 'm-2', false);
+    expect(store.insert('m-3')).toEqual({ seq: 3, replayed: false });
+    expect(store.insert('m-2')).toEqual({ seq: 2, replayed: true });
+  });
+  it('only uses edges and nodes the diagram draws', () => {
+    const svg = readFileSync('src/components/ArchDiagram.astro', 'utf8');
+    for (const s of plan(new MessageStore(), 'm', true)) {
+      if (s.type === 'move') expect(svg).toContain(`data-edge="${s.edge}"`);
+      if (s.type === 'at') expect(svg).toContain(`data-node="${s.node}"`);
+    }
+  });
+});
+
+describe('dot grid', () => {
+  it('caps the dot count on large screens', () => {
+    const sim = new GridSim();
+    for (const [w, h] of [[360, 780], [1440, 900], [2560, 1440], [3840, 2160]] as const) {
+      sim.resize(w, h);
+      expect(sim.count).toBeLessThanOrEqual(4000);
+      expect(sim.instances).toHaveLength(sim.count * STRIDE);
+    }
+  });
+  it('comes to rest after a hard shake, so drawing can stop', () => {
+    const sim = new GridSim();
+    sim.resize(1440, 900);
+    sim.playIntro();
+    for (let i = 0; i < 6; i++) sim.shock(700, 400, 1);
+    sim.wind = 9000;
+    Object.assign(sim.pointer, { x: 600, y: 400, vx: 6000, vy: -4000, inside: true });
+    expect(settle(sim, 8)).not.toBeNull();
+    expect(sim.instances.every(Number.isFinite)).toBe(true);
+  });
+  it('stays stable on dropped frames', () => {
+    const sim = new GridSim();
+    sim.resize(800, 600);
+    sim.shock(400, 300, 1);
+    for (let i = 0; i < 200; i++) sim.step(0.05);
+    expect(Math.max(...sim.instances)).toBeLessThan(1000);
+  });
+});
+
+describe('helpers', () => {
+  it('scrambles only what is not yet revealed, and keeps spaces', () => {
+    expect(frameText([...'ab cd'], 2, () => 0).join('')).toBe('ab aa');
+  });
+  it('reads long and minified hex', () => {
+    expect(parseHex(' #fff')).toEqual([1, 1, 1]);
+    expect(parseHex('#0b6b4f')[1]).toBeCloseTo(107 / 255);
+  });
+});

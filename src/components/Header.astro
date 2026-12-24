@@ -1,6 +1,7 @@
 ---
 import { profile } from '../data/site';
 import { resumeHref } from '../data/resume';
+import MotionToggle from './MotionToggle.astro';
 const nav = [
   { href: '/#work', label: 'Work' },
   { href: '/#experience', label: 'Experience' },
@@ -17,6 +18,7 @@ const nav = [
       <ul>
         {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
         {resumeHref && <li><a class="cv" href={resumeHref}>Résumé</a></li>}
+        <li class="mt"><MotionToggle /></li>
       </ul>
     </nav>
   </div>
@@ -40,4 +42,5 @@ const nav = [
   a:not(.brand):hover { color: var(--ink); }
   .cv { color: var(--accent) !important; font-weight: 600; }
   @media (max-width: 34rem) { li:nth-child(2), li:nth-child(3) { display: none; } }
+  @media (max-width: 48rem) { .mt { display: none; } } /* the footer has the same switch */
 </style>

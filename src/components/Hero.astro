@@ -6,16 +6,16 @@ import { resumeHref } from '../data/resume';
   <div class="wrap grid">
     <div>
       <p class="eyebrow">{profile.role}</p>
-      <h1 id="hero-title">{profile.name}</h1>
+      <h1 id="hero-title" data-decode>{profile.name}</h1>
       <p class="tagline">{profile.tagline}</p>
       <div class="ctas">
-        <a class="btn btn-primary" href="#work">See my work</a>
-        {resumeHref && <a class="btn" href={resumeHref}>Download résumé</a>}
-        <a class="btn" href={githubUrl} rel="me noopener">GitHub</a>
+        <a class="btn btn-primary" data-magnet href="#work">See my work</a>
+        {resumeHref && <a class="btn" data-magnet href={resumeHref}>Download résumé</a>}
+        <a class="btn" data-magnet href={githubUrl} rel="me noopener">GitHub</a>
       </div>
     </div>
 
-    <aside class="status" aria-label="Availability">
+    <aside class="status" data-spot aria-label="Availability">
       <div class="bar" aria-hidden="true"><span></span><span></span><span></span><code>status.yml</code></div>
       <dl>
         <div><dt>role</dt><dd>SDE-1 · backend</dd></div>
@@ -41,9 +41,9 @@ import { resumeHref } from '../data/resume';
 
   .status {
     border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
-    font: 0.88rem/1.6 var(--mono); overflow: hidden;
+    font: 0.88rem/1.6 var(--mono);
   }
-  .bar { display: flex; gap: 0.4rem; align-items: center; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  .bar { display: flex; gap: 0.4rem; align-items: center; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; background: var(--surface-2); }
   .bar span { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--line); }
   .bar code { margin-left: auto; color: var(--ink-3); font-size: 0.78rem; }
   dl { margin: 0; padding: 1rem 1.1rem 0.4rem; }

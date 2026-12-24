@@ -1,0 +1,24 @@
+---
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+---
+{/* Invisible until the script runs, because without it there is no motion to switch off. */}
+<button type="button" class:list={['motion-toggle', cls]} data-motion-toggle aria-pressed="false" aria-label="Motion effects" title="Motion effects">
+  <span class="pips" aria-hidden="true"><i></i><i></i><i></i></span><span class="txt" aria-hidden="true">motion</span>
+</button>
+
+<style>
+  .motion-toggle {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.6rem;
+    border: 0; background: none; color: var(--ink-3); font: 500 0.8rem/1 var(--mono); cursor: pointer;
+  }
+  .motion-toggle:hover { color: var(--ink); }
+  :global(html:not([data-motion])) .motion-toggle { visibility: hidden; }
+  .pips { display: inline-flex; gap: 3px; align-items: center; height: 12px; }
+  i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+  [aria-pressed='true'] i { background: var(--accent); }
+  [aria-pressed='true'] i:nth-child(1) { transform: translateY(3px); }
+  [aria-pressed='true'] i:nth-child(2) { transform: translateY(-3px); }
+  [aria-pressed='true'] i:nth-child(3) { transform: translateY(1px); }
+  [aria-pressed='false'] .txt { text-decoration: line-through; }
+</style>

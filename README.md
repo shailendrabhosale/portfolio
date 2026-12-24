@@ -1,14 +1,31 @@
 # Portfolio · Shailendra Bhosale
 
-Static portfolio for backend / SDE-1 roles. Astro 7, zero client JavaScript, strict CSP,
+Static portfolio for backend / SDE-1 roles. Astro 7, a motion layer under 12 KB gzip, strict CSP,
 deployed to Cloudflare Pages from GitHub Actions.
 
 | Check | Where |
 |---|---|
 | Types (`astro check`) | CI + deploy |
 | Content rules (Vitest: one featured project, https only, no placeholders) | `tests/data.test.ts` |
-| Output rules (meta/OG/canonical, no inline script or style, anchors resolve, one `<h1>`, size budgets) | `scripts/check-dist.mjs`, runs after every build |
+| Output rules (meta/OG/canonical, no inline or third-party script, no inline style, anchors resolve, one `<h1>`, size budgets) | `scripts/check-dist.mjs`, runs after every build |
 | Lighthouse: performance ≥ 0.95, accessibility and SEO = 1.00 | `lighthouserc.json`, CI |
+
+## Motion
+
+`src/motion/` is an optional layer: the page is complete without it. `main.ts` starts everything and one
+`AbortController` stops it. The visitor's toggle (header and footer) wins over the OS reduced-motion setting.
+
+| Effect | File |
+|---|---|
+| Dot grid that reacts to pointer, clicks, scrolling and the diagram | `backdrop.ts`, `grid-sim.ts` |
+| Name decode | `decode.ts` |
+| Blocks rising in on first view | `reveal.ts` |
+| Light on cards, magnetic buttons (mouse only) | `pointer.ts` |
+| ChatConnect "send a message" simulation | `flow-model.ts`, `flow.ts` |
+| Scroll progress and experience timeline (CSS only) | `src/styles/motion.css` |
+
+Rules: no inline `<style>`, `style=""` in markup, or third-party script, because the CSP blocks them silently.
+Setting `element.style` from a script is fine. Sources and licence: `src/motion/NOTICE.md`.
 
 ## Edit content
 

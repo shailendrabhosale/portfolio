@@ -1,15 +1,17 @@
 ---
 import { profile } from '../data/site';
+import MotionToggle from './MotionToggle.astro';
 const year = new Date().getFullYear();
 ---
 <footer class="ftr">
   <div class="wrap row">
     <p>© {year} {profile.name}</p>
-    <p>Static site, zero JavaScript. Built with Astro, deployed on Cloudflare Pages.</p>
+    <p>Static site on Astro and Cloudflare Pages. It works without JavaScript.</p>
+    <MotionToggle />
   </div>
 </footer>
 
 <style>
   .ftr { border-top: 1px solid var(--line); padding-block: 2rem; color: var(--ink-3); font-size: 0.85rem; }
-  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; align-items: center; }
 </style>

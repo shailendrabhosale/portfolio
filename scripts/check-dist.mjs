@@ -28,7 +28,10 @@ for (const f of html) {
   for (const p of ['og:title', 'og:description', 'og:image', 'og:url']) {
     if (!new RegExp(`property="${p}" content="[^"]+"`).test(s)) fail(`${name}: missing ${p}`);
   }
-  if (/<script(?![^>]*type="application\/ld\+json")/.test(s)) fail(`${name}: executable <script> found (CSP forbids it)`);
+  for (const [, attrs, body] of s.matchAll(/<script([^>]*)>(.*?)<\/script>/gs)) {
+    if (attrs.includes('application/ld+json')) continue;
+    if (body.trim() || !/ src="\/_astro\/[^"]+"/.test(attrs)) fail(`${name}: inline or third-party script found (CSP script-src 'self')`);
+  }
   if (/<style[\s>]/.test(s) || / style="/.test(s)) fail(`${name}: inline style found (CSP style-src 'self')`);
   if (/TODO|lorem ipsum|undefined|\[object Object\]/i.test(s.replace(/<script type="application\/ld\+json">.*?<\/script>/s, '')))
     fail(`${name}: placeholder or broken text`);
@@ -52,9 +55,14 @@ for (const f of html) {
   if ((s.match(/<h1[\s>]/g) ?? []).length !== 1) fail(`${name}: must have exactly one <h1>`);
 }
 
+// The animation shorthand cannot carry a timeline: browsers drop the whole declaration.
+for (const f of files.filter((p) => extname(p) === '.css')) {
+  if (/animation:[^;}]*\b(scroll|view)\(/.test(readFileSync(f, 'utf8'))) fail(`${rel(f)}: scroll timeline inside the animation shorthand`);
+}
+
 // Budgets (gzip): keep the page light enough for slow mobile networks.
 const sizeOf = (ext) => files.filter((f) => extname(f) === ext).reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0);
-const budget = { '.js': 0, '.css': 12_000, '.html': 30_000 };
+const budget = { '.js': 12_000, '.css': 12_000, '.html': 30_000 };
 const report = {};
 for (const [ext, max] of Object.entries(budget)) {
   const n = sizeOf(ext);

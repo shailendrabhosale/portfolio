@@ -7,6 +7,7 @@
   --ink-2: #464b55;
   --ink-3: #5e6573;      /* ≥5:1 on every light surface */
   --line: #e3e0d8;
+  --dot: #cbc6b9;         /* backdrop dots; the script reads hex only */
   --accent: #0b6b4f;      /* 6.7:1 on --bg */
   --accent-ink: #ffffff;
   --accent-soft: #e2f1ea;
@@ -27,6 +28,7 @@
     --ink-2: #b8bec8;
     --ink-3: #9098a4;
     --line: #2a2f37;
+    --dot: #333a45;
     --accent: #4fd1a1;
     --accent-ink: #08110d;
     --accent-soft: #12261f;

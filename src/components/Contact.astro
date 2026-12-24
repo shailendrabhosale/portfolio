@@ -15,7 +15,7 @@ const links = [
     <p class="lede">I'm an immediate joiner and open to relocating anywhere.</p>
     <ul class="links">
       {links.map((l) => (
-        <li><a href={l.href} rel={l.href.startsWith('http') ? 'me noopener' : undefined}><span class="k">{l.label}</span><span class="v">{l.value}</span></a></li>
+        <li><a data-spot href={l.href} rel={l.href.startsWith('http') ? 'me noopener' : undefined}><span class="k">{l.label}</span><span class="v">{l.value}</span></a></li>
       ))}
     </ul>
   </div>

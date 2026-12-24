@@ -27,6 +27,10 @@ const fmt = (ym: string) =>
   .roles > li { display: grid; gap: 0.4rem 2rem; }
   @media (min-width: 48rem) { .roles > li { grid-template-columns: 11rem 1fr; } }
   .when { font: 0.85rem/1.6 var(--mono); color: var(--ink-3); white-space: nowrap; }
+  /* Track plus progress line; motion.css ties the progress to scrolling. */
+  .body { position: relative; padding-left: 1.4rem; }
+  .body::before, .body::after { content: ''; position: absolute; inset: 0.35rem auto 0 0; width: 2px; background: var(--line); }
+  .body::after { background: var(--accent); transform-origin: top; }
   h3 { font-size: 1.15rem; }
   .at { font-weight: 400; color: var(--ink-2); }
   .pts { padding-left: 1.1rem; margin: 0.6rem 0 0.9rem; display: grid; gap: 0.35rem; color: var(--ink-2); }
