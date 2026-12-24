@@ -54,23 +54,23 @@
   .edge .dash { stroke-dasharray: 5 5; }
   .head { fill: var(--ink-3); }
   .node rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
-  .node.hl rect { stroke: var(--accent); }
-  .db path, .db ellipse { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+  .node.hl rect { stroke: var(--hot); }
+  .db path, .db ellipse { fill: var(--accent-soft); stroke: var(--hot); stroke-width: 1.4; }
   text { fill: var(--ink); font-size: 14px; font-weight: 600; text-anchor: middle; }
   .sub { fill: var(--ink-3); font-size: 11px; font-weight: 400; }
   .lbl { fill: var(--ink-3); font-size: 11px; font-weight: 400; text-anchor: start; }
   .node rect, .db path, .db ellipse { transition: fill 0.25s ease, stroke 0.25s ease; }
-  .node.hit rect { fill: var(--accent-soft); stroke: var(--accent); }
+  .node.hit rect { fill: var(--accent-soft); stroke: var(--hot); }
   .db.hit path, .db.hit ellipse { stroke-width: 3; }
-  :global(.packet) { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
-  :global(.packet.reply) { fill: var(--bg); stroke: var(--accent); }
+  :global(.packet) { fill: var(--hot); stroke: var(--bg); stroke-width: 2; }
+  :global(.packet.reply) { fill: var(--bg); stroke: var(--hot); }
   :global(.packet.lost) { fill: var(--warn); stroke: var(--warn); opacity: 0; transition: opacity 0.45s ease; }
 
   :global(html:not([data-motion])) .sim { display: none; }
   .sim { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px dashed var(--line); }
   .ask { font-weight: 600; }
   .ctl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
-  .ctl button { font: 600 0.9rem/1.2 var(--sans); cursor: pointer; }
+  .ctl button { font: 600 0.9rem/1.2 var(--body-font); cursor: pointer; }
   .ctl [aria-disabled] { opacity: 0.55; cursor: progress; }
   .log { font: 0.85rem/1.5 var(--mono); color: var(--ink-2); min-height: 12em; margin-top: 0.8rem; }
   .log:empty::before { content: 'Press a button and follow the message.'; color: var(--ink-3); }

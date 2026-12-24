@@ -16,7 +16,7 @@ const { class: cls } = Astro.props;
   :global(html:not([data-motion])) .motion-toggle { visibility: hidden; }
   .pips { display: inline-flex; gap: 3px; align-items: center; height: 12px; }
   i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-  [aria-pressed='true'] i { background: var(--accent); }
+  [aria-pressed='true'] i { background: var(--hot); }
   [aria-pressed='true'] i:nth-child(1) { transform: translateY(3px); }
   [aria-pressed='true'] i:nth-child(2) { transform: translateY(-3px); }
   [aria-pressed='true'] i:nth-child(3) { transform: translateY(1px); }

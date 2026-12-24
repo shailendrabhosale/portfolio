@@ -2,6 +2,8 @@ import { pointerEffects } from './pointer';
 import { decode } from './decode';
 import { reveal } from './reveal';
 import { flow } from './flow';
+import { logo } from './logo';
+import { modeSwitch } from './mode';
 import { readStored, resolveMotion, store, type MotionState } from './preference';
 
 /**
@@ -31,6 +33,7 @@ function start(): void {
   if (state === 'off') return;
   const name = document.querySelector<HTMLElement>('[data-decode]');
   if (name) decode(name, signal);
+  logo(document, signal);
   reveal(document, signal);
   pointerEffects(document, signal);
 }
@@ -46,5 +49,6 @@ reduced.addEventListener('change', () => {
   if (next !== state) { state = next; start(); }
 });
 
+modeSwitch(() => state === 'on');
 flow(document, () => state === 'on', new AbortController().signal);
 start();

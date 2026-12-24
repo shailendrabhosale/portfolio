@@ -1,13 +1,14 @@
 ---
 import type { Project } from '../data/projects';
 import ArchDiagram from './ArchDiagram.astro';
+import ProjectMark from './ProjectMark.astro';
 import StatusBadge from './StatusBadge.astro';
 interface Props { project: Project }
 const { project: p } = Astro.props;
 ---
 <article class="feat" data-spot aria-labelledby={`p-${p.slug}`}>
   <header>
-    <StatusBadge status={p.status} note={p.statusNote} />
+    <div class="top"><StatusBadge status={p.status} note={p.statusNote} /><ProjectMark slug={p.slug} /></div>
     <h3 id={`p-${p.slug}`}>{p.name}</h3>
     <p class="summary">{p.summary}</p>
   </header>
@@ -46,6 +47,7 @@ const { project: p } = Astro.props;
   .feat { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: clamp(1.25rem, 3.5vw, 2.25rem); }
   h3 { font-size: clamp(1.5rem, 3vw, 1.9rem); margin-top: 0.6rem; }
   h4 { font: 600 0.8rem/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin: 2rem 0 0.8rem; }
+  .top { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
   .summary { font-size: 1.08rem; color: var(--ink-2); margin-top: 0.6rem; max-width: 50rem; }
   .muted { color: var(--ink-2); }
   .grid { display: grid; gap: 1.5rem 2.5rem; }
@@ -56,7 +58,7 @@ const { project: p } = Astro.props;
   .ticks li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
   .decisions { list-style: none; padding: 0; display: grid; gap: 1rem; counter-reset: d; }
   @media (min-width: 48rem) { .decisions { grid-template-columns: 1fr 1fr; } }
-  .decisions li { counter-increment: d; border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1rem; }
+  .decisions li { counter-increment: d; border-left: 3px solid var(--hot); padding: 0.2rem 0 0.2rem 1rem; }
   .decisions li strong::before { content: counter(d, decimal-leading-zero) '  '; font-family: var(--mono); color: var(--accent); }
   .decisions p { color: var(--ink-2); margin-top: 0.3rem; font-size: 0.95rem; }
   .next { padding-left: 1.2rem; color: var(--ink-2); display: grid; gap: 0.3rem; }

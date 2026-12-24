@@ -10,10 +10,23 @@ deployed to Cloudflare Pages from GitHub Actions.
 | Output rules (meta/OG/canonical, no inline or third-party script, no inline style, anchors resolve, one `<h1>`, size budgets) | `scripts/check-dist.mjs`, runs after every build |
 | Lighthouse: performance ≥ 0.95, accessibility and SEO = 1.00 | `lighthouserc.json`, CI |
 
+## Color modes
+
+Light, dark, neon and terminal. Every palette is one block of tokens in `src/styles/modes.css`; edit the hex values there
+and the page, the logo, the switch's samples and the dot grid all follow. `tests/modes.test.ts` fails on text below 4.5:1.
+A first visit follows the system. A choice is saved in the browser, and `src/motion/first-paint.js` applies it before
+the first paint. It is a small blocking file, not an inline script, because the CSP allows no inline code.
+
+## Logo
+
+The Kernel S is drawn from code in `src/logo/tiles.ts`.
+It plays once per visit in the header, once in the contact section, and slides from S to B on hover. Timing: `T` in
+`src/motion/logo.ts`. Project marks are four of its tiles, chosen by the slug. `node scripts/make-favicon.mjs` redraws the favicon.
+
 ## Motion
 
 `src/motion/` is an optional layer: the page is complete without it. `main.ts` starts everything and one
-`AbortController` stops it. The visitor's toggle (header and footer) wins over the OS reduced-motion setting.
+`AbortController` stops it. The visitor's toggle (mode panel and footer) wins over the OS reduced-motion setting.
 
 | Effect | File |
 |---|---|

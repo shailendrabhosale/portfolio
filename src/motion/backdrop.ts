@@ -1,5 +1,6 @@
 import { GridSim, STRIDE } from './grid-sim';
 import { onPulse } from './pulse';
+import { onModeChange } from './mode';
 
 /** Draws the dot grid on one fixed canvas behind the page. Shaders after React Bits' DotGrid (see NOTICE.md). */
 const VERT = `#version 300 es
@@ -23,15 +24,18 @@ void main(){
 const FRAG = `#version 300 es
 precision mediump float;
 in vec2 local; in float len; in float radius; in float energy;
-uniform vec3 base; uniform vec3 active_;
+uniform vec3 base; uniform vec3 active_; uniform vec3 hot; uniform float square;
 out vec4 color;
 void main(){
-  float d = length(vec2(max(abs(local.x) - len, 0.0), local.y)) - radius;
+  vec2 q = vec2(max(abs(local.x) - len, 0.0), abs(local.y));
+  float d = mix(length(q), max(q.x, q.y), square) - radius;
   float body = clamp(0.5 - d / max(fwidth(d), 0.0001), 0.0, 1.0);
   float halo = 0.25 * energy * exp(-max(d, 0.0) / max(radius * 1.3, 0.6));
   float a = (body + (1.0 - body) * halo) * step(0.01, radius);
   a *= mix(1.0, 0.75, energy);
-  color = vec4(mix(base, active_, clamp(energy * 1.2, 0.0, 1.0)) * a, a);
+  vec3 tint = mix(base, active_, clamp(energy * 1.6, 0.0, 1.0));
+  tint = mix(tint, hot, smoothstep(0.45, 0.95, energy));
+  color = vec4(tint * a, a);
 }`;
 
 export function parseHex(value: string): [number, number, number] {
@@ -66,7 +70,7 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
 
   const sim = new GridSim();
   const uniform = (name: string) => gl.getUniformLocation(program, name);
-  const uRes = uniform('res'), uBase = uniform('base'), uActive = uniform('active_');
+  const uRes = uniform('res'), uBase = uniform('base'), uActive = uniform('active_'), uHot = uniform('hot'), uSquare = uniform('square');
 
   gl.useProgram(program);
   gl.enable(gl.BLEND);
@@ -110,7 +114,9 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
   const paint = () => {
     const css = getComputedStyle(document.documentElement);
     gl.uniform3fv(uBase, parseHex(css.getPropertyValue('--dot')));
-    gl.uniform3fv(uActive, parseHex(css.getPropertyValue('--accent')));
+    gl.uniform3fv(uActive, parseHex(css.getPropertyValue('--hot')));
+    gl.uniform3fv(uHot, parseHex(css.getPropertyValue('--spark')));
+    gl.uniform1f(uSquare, Number(css.getPropertyValue('--dot-shape')) || 0);
     draw();
   };
   const resize = () => {
@@ -130,7 +136,7 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
   document.body.prepend(canvas);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint, { signal });
+  onModeChange(paint, signal);
   canvas.addEventListener('webglcontextlost', () => { lost = true; canvas.remove(); }, { signal });
 
   signal.addEventListener('abort', () => {

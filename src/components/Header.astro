@@ -1,7 +1,8 @@
 ---
 import { profile } from '../data/site';
 import { resumeHref } from '../data/resume';
-import MotionToggle from './MotionToggle.astro';
+import Kernel from './Kernel.astro';
+import ModeSwitch from './ModeSwitch.astro';
 const nav = [
   { href: '/#work', label: 'Work' },
   { href: '/#experience', label: 'Experience' },
@@ -12,13 +13,13 @@ const nav = [
 <header class="hdr">
   <div class="wrap row">
     <a class="brand" href="/" aria-label={`${profile.name}, home`}>
-      <span class="mark" aria-hidden="true">{'{'}</span>{profile.shortName.toLowerCase()}<span class="mark" aria-hidden="true">{'}'}</span>
+      <Kernel play="load" /><span class="rest">{profile.shortName.toLowerCase()}</span>
     </a>
     <nav aria-label="Primary">
       <ul>
         {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
         {resumeHref && <li><a class="cv" href={resumeHref}>Résumé</a></li>}
-        <li class="mt"><MotionToggle /></li>
+        <li class="ms"><ModeSwitch /></li>
       </ul>
     </nav>
   </div>
@@ -32,8 +33,7 @@ const nav = [
     border-bottom: 1px solid var(--line);
   }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; }
-  .brand { font: 600 1rem/1 var(--mono); color: var(--ink); text-decoration: none; }
-  .mark { color: var(--accent); }
+  .brand { display: inline-flex; align-items: center; gap: 0.7rem; min-height: 44px; font: 600 1rem/1 var(--mono); color: var(--ink); text-decoration: none; }
   ul { display: flex; gap: clamp(0.4rem, 2vw, 1.4rem); list-style: none; align-items: center; }
   a:not(.brand) {
     display: inline-flex; align-items: center; min-height: 44px;
@@ -41,6 +41,7 @@ const nav = [
   }
   a:not(.brand):hover { color: var(--ink); }
   .cv { color: var(--accent) !important; font-weight: 600; }
-  @media (max-width: 34rem) { li:nth-child(2), li:nth-child(3) { display: none; } }
-  @media (max-width: 48rem) { .mt { display: none; } } /* the footer has the same switch */
+  @media (max-width: 34rem) { .rest { display: none; } }
+  @media (max-width: 46rem) { li:nth-child(2), li:nth-child(3) { display: none; } }
+  .ms { margin-left: 0.3rem; }
 </style>

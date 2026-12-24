@@ -8,7 +8,7 @@ ROLE = "Backend Engineer · Java & Spring Boot"
 LINE = "Microservices · JWT security · PostgreSQL · Kafka"
 
 W, H = 1200, 630
-BG, INK, INK2, ACC = (14, 16, 19), (236, 238, 241), (160, 168, 180), (79, 209, 161)
+BG, INK, INK2, ACC = (10, 10, 12), (242, 242, 240), (163, 163, 168), (255, 75, 31)
 
 def font(paths, size):
     for p in paths:
@@ -24,11 +24,24 @@ MONO = ["DejaVuSansMono.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.t
 
 img = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(img)
-for x in range(0, W, 40):
-    d.line([(x, 0), (x, H)], fill=(20, 23, 28))
-for y in range(0, H, 40):
-    d.line([(0, y), (W, y)], fill=(20, 23, 28))
+for x in range(30, W, 30):
+    for y in range(30, H, 30):
+        d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(38, 38, 43))
 d.rectangle([0, 0, 14, H], fill=ACC)
+
+# The logo, solid tiles: corner each tile rounds, None = square
+T, GAP, LX, LY = 50, 2, 960, 56
+ROUND = [["tl", None, "tr"], ["bl", "hot", "tr"], ["bl", None, "br"]]
+START = {"tl": 180, "tr": 270, "br": 0, "bl": 90}
+for r, row in enumerate(ROUND):
+    for c, kind in enumerate(row):
+        x0, y0, s = LX + c * T + GAP, LY + r * T + GAP, T - 2 * GAP
+        if kind in START:
+            cx = x0 + (s if kind[1] == "l" else 0)
+            cy = y0 + (s if kind[0] == "t" else 0)
+            d.pieslice([cx - s, cy - s, cx + s, cy + s], START[kind], START[kind] + 90, fill=INK)
+        else:
+            d.rectangle([x0, y0, x0 + s, y0 + s], fill=ACC if kind == "hot" else INK)
 d.text((90, 150), "{ backend }", font=font(MONO, 34), fill=ACC)
 d.text((90, 215), NAME, font=font(SANS_B, 84), fill=INK)
 d.text((90, 335), ROLE, font=font(SANS, 40), fill=INK2)

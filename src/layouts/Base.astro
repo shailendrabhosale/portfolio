@@ -1,6 +1,8 @@
 ---
+import '../styles/modes.css';
 import '../styles/global.css';
 import '../styles/motion.css';
+import firstPaint from '../motion/first-paint.js?url';
 import { profile, githubUrl } from '../data/site';
 
 interface Props {
@@ -41,6 +43,7 @@ const jsonLd = {
     <meta name="author" content={profile.name} />
     <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0e1013" media="(prefers-color-scheme: dark)" />
+    <script is:inline src={firstPaint}></script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 

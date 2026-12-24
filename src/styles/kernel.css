@@ -1,0 +1,36 @@
+/* Kernel logo. Positions are classes, not style attributes, because the CSP blocks those. */
+.kernel { position: relative; display: inline-block; flex: none; width: var(--k-size, 40px); height: var(--k-size, 40px); }
+.k-cell { position: absolute; width: 33.3333%; height: 33.3333%; clip-path: inset(3%); }
+.k-cell[data-id^='1'] { top: 33.3333%; }
+.k-cell[data-id^='2'] { top: 66.6667%; }
+.k-cell[data-id^='0'] { top: 0; }
+.k-cell[data-id$='0'] { left: 0; }
+.k-cell[data-id$='1'] { left: 33.3333%; }
+.k-cell[data-id$='2'] { left: 66.6667%; }
+.k-s, .k-b, .k-lane { position: absolute; inset: 0; }
+.k-cell svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.k-core { position: absolute; inset: 3%; background: var(--hot); }
+.k-cell[data-id='11'] { clip-path: none; }
+.k-i { fill: var(--ink); }
+.k-hot { fill: var(--hot); }
+
+/* While it builds, sliding lanes stand in for the finished tiles. */
+.kernel:not([data-state='done']) .k-lane { will-change: transform; }
+.kernel[data-state='building'] :is(.k-s, .k-b) { visibility: hidden; }
+
+/* First visit: hold the dot until the script takes over, so the finished S never flashes.
+   If the script never comes, the logo shows by itself after four seconds. */
+html[data-intro] .kernel[data-play='load'] :is(.k-s, .k-b) { animation: k-hold 4s steps(1) backwards; }
+html[data-intro] .kernel[data-play='load'] .k-core { animation: k-dot 4s steps(1) backwards; }
+@keyframes k-hold { from { visibility: hidden; } }
+@keyframes k-dot { from { transform: scale(0.17); border-radius: 50%; } }
+
+/* S to B: the left column slides across, one row after the other. */
+.k-b { transform: translateX(-106%); }
+[data-motion='on'] .kernel[data-state='done'] :is(.k-s, .k-b) { transition: transform 0.6s cubic-bezier(0.6, 0, 0.1, 1); }
+[data-motion='on'] .kernel [data-id='10'] :is(.k-s, .k-b) { transition-delay: 0.07s; }
+[data-motion='on'] .kernel [data-id='20'] :is(.k-s, .k-b) { transition-delay: 0.14s; }
+@media (hover: hover) {
+  :is(.kernel, .brand):hover .k-s:has(+ .k-b) { transform: translateX(106%); }
+  :is(.kernel, .brand):hover .k-b { transform: none; }
+}

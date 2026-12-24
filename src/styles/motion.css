@@ -21,10 +21,10 @@
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   opacity: 0; transition: opacity 0.35s ease;
 }
-[data-spot]::before { background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%); }
+[data-spot]::before { background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--hot) 9%, transparent), transparent 70%); }
 [data-spot]::after {
   inset: -1px; padding: 1.5px;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--accent), transparent 70%);
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), var(--spark), var(--hot) 35%, transparent 70%);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 [data-motion='on'] [data-spot].m-lit::before, [data-motion='on'] [data-spot].m-lit::after { opacity: 1; }
@@ -35,7 +35,7 @@
 @supports (animation-timeline: view()) {
   [data-motion='on'] .hdr::after {
     content: ''; position: absolute; inset: auto 0 -1px; height: 2px;
-    background: var(--accent); transform-origin: left;
+    background: var(--hot); transform-origin: left;
     animation-name: m-grow-x; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root);
   }
   [data-motion='on'] .roles .body::after {

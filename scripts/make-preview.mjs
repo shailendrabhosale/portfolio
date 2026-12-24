@@ -27,11 +27,12 @@ let html = readFileSync(`${dist}index.html`, 'utf8');
 html = html
   .replace(/<link rel="stylesheet" href="(\/_astro\/[^"]+)"[^>]*>/g, (_, f) => `<style>${readFileSync(dist + f.slice(1), 'utf8')}</style>`)
   .replace(/<script type="module" src="[^"]+"><\/script>/g, '')
+  .replace(/<script src="(\/_astro\/[^"]+)"><\/script>/g, (_, f) => `<script>${readFileSync(dist + f.slice(1), 'utf8')}</script>`)
   .replace(/<link rel="(?:icon|sitemap|canonical)"[^>]*>/g, '')
   .replace(/href="\/#/g, () => 'href="#')
   .replace(/href="\/"/g, () => 'href="#main"')
   .replace(/href="\/resume\.pdf"/g, () => `href="${site}/resume.pdf"`)
-  .replace(/(<title>)[^<]*(<\/title>)/, (_, a, b) => `${a}Portfolio motion preview${b}<meta name="claude:search" content="Preview of a backend developer portfolio with a motion layer: a reactive dot-grid background, a decoding name, scroll reveals, lit cards and a chat message simulation you can run. Light and dark, with a switch that turns motion off.">`)
+  .replace(/(<title>)[^<]*(<\/title>)/, (_, a, b) => `${a}Portfolio motion preview${b}<meta name="claude:search" content="Preview of a backend developer portfolio with a motion layer: a reactive dot-grid background, a decoding name, scroll reveals, lit cards and a chat message simulation you can run. An animated tile-built S logo and a switch for four color modes: light, dark, neon and terminal.">`)
   .replace('</body>', () => `<script type="module">${js}</script></body>`);
 
 if (/(?:src|href)="\//.test(html)) throw new Error('a root-relative URL is left in the preview');
