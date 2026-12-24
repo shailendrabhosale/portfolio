@@ -4,7 +4,8 @@ import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
 import { direction, nextTile } from '../src/motion/headline';
 import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
-import { parseHex } from '../src/motion/backdrop';
+import { breath, parseHex } from '../src/motion/backdrop';
+import { MEND, Wire } from '../src/motion/wire-model';
 import { readFileSync } from 'node:fs';
 
 const settle = (sim: GridSim, seconds: number) => {
@@ -88,6 +89,61 @@ describe('dot grid', () => {
     sim.shock(400, 300, 1);
     for (let i = 0; i < 200; i++) sim.step(0.05);
     expect(Math.max(...sim.instances)).toBeLessThan(1000);
+  });
+});
+
+describe('the line on the first screen', () => {
+  const run = (line: Wire, seconds: number, each?: (events: ReturnType<Wire['step']>) => void) => {
+    for (let t = 0; t < seconds; t += 1 / 60) { const events = line.step(1 / 60); each?.(events); }
+  };
+  it('delivers each message once, whatever breaks', () => {
+    let seed = 7;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (const size of [13, 33]) {
+      const line = new Wire(size);
+      let open = 0;
+      const count = (events: ReturnType<Wire['step']>) => {
+        for (const e of events) {
+          if (e.type === 'send') open = 1;
+          if (e.type === 'deliver') { expect(open).toBe(1); open = 0; }
+          if (e.type === 'pass') expect(line.isDown(e.tile), 'never crosses a gap').toBe(false);
+        }
+        expect(line.lost).toBe(0);
+        expect(line.x).toBeLessThanOrEqual(size - 1);
+      };
+      run(line, 240, (events) => { count(events); if (random() < 0.02) count(line.break(Math.floor(random() * size))); });
+      expect(line.delivered).toBeGreaterThan(10);
+      expect(line.resent).toBeGreaterThan(0);
+      run(line, 20, count);
+      expect(line.sent - line.delivered).toBeLessThanOrEqual(1);
+    }
+  });
+  it('waits at a gap, and starts again when the tile under it falls', () => {
+    const line = new Wire(33, 0);
+    line.step(1 / 60);
+    line.break(6);
+    run(line, MEND * 0.9);
+    expect(Math.round(line.x)).toBe(5);
+    expect(line.resent).toBe(0);
+    run(line, 0.6);
+    expect(line.x).toBeGreaterThan(6);
+    expect(line.break(Math.round(line.x)).map((e) => e.type)).toEqual(['break', 'drop']);
+    expect(line).toMatchObject({ resent: 1, sent: 1, flying: false });
+  });
+  it('holds both ends and ignores a tile that is already out', () => {
+    const line = new Wire(13);
+    expect([line.break(0), line.break(12), line.break(99)]).toEqual([[], [], []]);
+    expect(line.break(4)).toHaveLength(1);
+    expect(line.break(4)).toHaveLength(0);
+  });
+});
+
+describe('the glow around the dots', () => {
+  it('starts dark, brightens, dims to nothing and moves on to the next pattern', () => {
+    expect(breath(0)[0]).toBe(0);
+    expect(breath(1.85)[0]).toBeCloseTo(1);
+    expect(breath(4)[0]).toBe(0);
+    expect(breath(5)[1]).toBe(1);
   });
 });
 

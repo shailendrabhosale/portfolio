@@ -63,7 +63,7 @@ for (const f of files.filter((p) => extname(p) === '.css')) {
 
 // Budgets (gzip): keep the page light enough for slow mobile networks.
 const sizeOf = (ext) => files.filter((f) => extname(f) === ext).reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0);
-const budget = { '.js': 12_000, '.css': 12_000, '.html': 30_000 };
+const budget = { '.js': 14_000, '.css': 12_000, '.html': 30_000 };
 const report = {};
 for (const [ext, max] of Object.entries(budget)) {
   const n = sizeOf(ext);

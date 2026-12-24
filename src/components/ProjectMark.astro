@@ -5,9 +5,10 @@ const cells = projectMark(Astro.props.slug);
 ---
 {/* Four logo tiles chosen by the project's slug, so each project keeps its own mark. */}
 <svg class="pm" viewBox="0 0 200 200" aria-hidden="true">
-  {cells.map((c, i) => <path class={c.hot ? 'k-hot' : 'k-i'} d={c.d} transform={`translate(${(i % 2) * 100} ${Math.floor(i / 2) * 100})`} />)}
+  {cells.map((c, i) => <g transform={`translate(${(i % 2) * 100} ${Math.floor(i / 2) * 100})`}><path class={c.hot ? 'k-hot' : 'k-i'} d={c.d} /></g>)}
 </svg>
 
 <style>
   .pm { flex: none; width: 3.5rem; height: 3.5rem; }
+  path { transform-origin: 50px 50px; }
 </style>

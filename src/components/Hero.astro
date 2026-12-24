@@ -3,6 +3,7 @@ import { profile, githubUrl } from '../data/site';
 import { experience } from '../data/experience';
 import { resumeHref } from '../data/resume';
 import NameArt from './NameArt.astro';
+import Wire from './Wire.astro';
 const [now, ...also] = profile.availability;
 const facts = [
   { k: 'Status', v: now },
@@ -12,7 +13,7 @@ const facts = [
   { k: 'Graduated', v: profile.education.year },
 ].filter((f) => f.v);
 ---
-{/* The first screen: what I do at the top, the name along the bottom edge. The space between belongs to the dot grid. */}
+{/* The first screen: what I do at the top, the name along the bottom edge, and between them a line of tiles that breaks and mends. */}
 <section class="intro" aria-labelledby="name">
   <div class="wrap">
     <div class="screen">
@@ -25,6 +26,7 @@ const facts = [
           <a class="btn" data-magnet href={githubUrl} rel="me noopener">GitHub</a>
         </div>
       </div>
+      <Wire />
       <h1 id="name"><NameArt name={profile.name} /></h1>
     </div>
     <dl class="facts">{facts.map((f) => <div><dt>{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
@@ -36,7 +38,7 @@ const facts = [
   .intro { --screen: calc(100vh - 3.8rem); }
   @supports (height: 100svh) { .intro { --screen: calc(100svh - 3.8rem); } }
   .screen, .wrap { display: grid; }
-  .screen { gap: 2.5rem; grid-template-rows: auto 1fr; min-height: var(--screen); padding-block: 2rem 1.75rem; }
+  .screen { gap: 1.25rem; grid-template-rows: auto 1fr auto; min-height: var(--screen); padding-block: 2rem 1.75rem; }
   h1 { align-self: end; }
   .tagline { font-size: clamp(1.25rem, 2.5vw, 1.9rem); line-height: 1.4; letter-spacing: -0.012em; max-width: 25em; }
   .ctas { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: clamp(1.4rem, 3vw, 2rem); }
@@ -49,9 +51,10 @@ const facts = [
 
   /* Wide: the facts stand beside the text, the name runs across the bottom. */
   @media (min-width: 60rem) {
-    .wrap { grid-template: auto 1fr / 1fr 19rem; gap: 2.5rem 4rem; min-height: var(--screen); padding-block: clamp(2.5rem, 7vh, 4rem) 2rem; }
+    .wrap { grid-template: auto 1fr auto / 1fr 19rem; gap: 1.25rem 4rem; min-height: var(--screen); padding-block: clamp(2.5rem, 7vh, 4rem) 2rem; }
     .screen { display: contents; }
-    h1 { grid-area: 2 / 1 / auto / -1; }
+    .screen > :global(.wire) { grid-area: 2 / 1 / auto / -1; }
+    h1 { grid-area: 3 / 1 / auto / -1; }
     .facts { grid-area: 1 / 2; grid-template-columns: 1fr; gap: 0; margin: 0; align-content: start; }
     .facts div { display: grid; grid-template-columns: 6.5rem 1fr; padding-block: 0.4rem; align-items: baseline; }
     .facts div:nth-child(-n + 2) { grid-column: auto; }

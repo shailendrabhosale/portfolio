@@ -1,5 +1,7 @@
 import { pointerEffects } from './pointer';
 import { headline } from './headline';
+import { wire } from './wire';
+import { stir } from './stir';
 import { reveal } from './reveal';
 import { flow } from './flow';
 import { logo } from './logo';
@@ -14,7 +16,8 @@ import { readStored, resolveMotion, store, type MotionState } from './preference
  *   first visit   everything is readable, the name in unlit tiles. The Kernel S in the name opens and its
  *                 light fills the other letters (0 to 3 s), then runs out across the grid (3 to 4.2 s).
  *   later visits  the name is already lit; only the light runs across the grid (1.2 s).
- *   after that    every few seconds the light runs through the name again, while it is on screen.
+ *   after that    the line between the text and the name carries messages, the light runs through the name every
+ *                 four seconds with single tiles changing in between, and the grid glows and dims.
  *
  * Everything hangs off one AbortController, so switching motion off removes it all.
  */
@@ -47,6 +50,8 @@ function start(): void {
   if (state === 'off') return;
   const name = headline(document, signal);
   logo(document, signal, name?.light);
+  wire(document, signal, firstVisit ? 4.2 : 0.6); // after the name, not during it
+  stir(document, signal);
   reveal(document, signal);
   pointerEffects(document, signal);
 }

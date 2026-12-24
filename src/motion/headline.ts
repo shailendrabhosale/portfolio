@@ -8,7 +8,8 @@ const T = {
   slide: 620,
   cool: 1100,       // hot back to ink
   lead: 660,        // the square has grown and the S has begun to open
-  rest: 6500,       // between two runs of the light
+  rest: 3800,       // between two runs of the light
+  stir: 420,        // between two single tiles that change on their own, plus up to as much again
 };
 const EASE = 'cubic-bezier(0.45, 0, 0.12, 1)';
 const AWAY = 106;   // percent: just past the clipped edge of a tile
@@ -83,6 +84,14 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
     rest();
   }, T.rest);
 
+  /** Between the runs, one tile at a time changes its pattern, anywhere in the name. */
+  const loose = letters.flatMap((l) => l.cells).filter((c) => !c.dataset['t']?.endsWith('solid'));
+  const stirring = () => later(() => {
+    const cell = loose[Math.floor(Math.random() * loose.length)];
+    if (cell && seen && !over && !document.hidden) { heat(cell); slide(cell, nextTile(cell.dataset['t'] ?? '')); }
+    stirring();
+  }, T.stir * (1 + Math.random()));
+
   /** First visit: the light fills the unlit letters, then the runs begin. */
   const light = () => {
     letters.forEach(({ cells, at }) => {
@@ -91,7 +100,7 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
         later(() => slide(c, c.dataset['t'] ?? '', true), T.lead + at + (col + Math.abs(r - 1)) * T.tile);
       }
     });
-    later(() => { art.dataset['state'] = 'done'; }, T.lead + end + 4 * T.tile + T.slide + T.cool);
+    later(() => { art.dataset['state'] = 'done'; stirring(); }, T.lead + end + 4 * T.tile + T.slide + T.cool);
     rest();
   };
 
@@ -120,6 +129,6 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   }, { once: true });
 
   if ('intro' in document.documentElement.dataset) art.dataset['state'] = 'unlit';
-  else rest();
+  else { rest(); stirring(); }
   return { light };
 }

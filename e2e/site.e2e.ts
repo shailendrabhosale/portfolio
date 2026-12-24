@@ -170,6 +170,36 @@ test('the name closes the first screen, far from the logo in the corner', async 
   }
 });
 
+test('the line fills the space between the text and the name, and steps aside on a short screen', async ({ page }) => {
+  await open(page, { motion: 'off' });
+  for (const [width, height, shown] of [[1440, 900, true], [390, 844, true], [820, 1180, true], [1366, 600, false]] as const) {
+    await page.setViewportSize({ width, height });
+    const at = await page.evaluate(() => {
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      return { above: box('.wire-lanes').top - box('.ctas').bottom, below: box('.na').top - box('.wire-say').bottom, tall: box('.wire-lanes').height, wide: box('.wire-lanes').width / box('.na').width, tile: box('.wire-t').width };
+    });
+    if (!shown) { expect(at.tall, `${width}x${height}`).toBe(0); continue; }
+    expect(at.above, `${width}x${height}`).toBeGreaterThan(8);
+    expect(at.below, `${width}x${height}`).toBeGreaterThan(8);
+    expect(at.wide, `${width}x${height}: as wide as the name`).toBeCloseTo(1, 1);
+    expect(at.tile, `${width}x${height}: big enough to tap`).toBeGreaterThan(23);
+  }
+});
+
+test('the line delivers, and still does after a visitor breaks it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const problems = await open(page, { motion: 'on' });
+  const count = page.locator('[data-wire-count]');
+  await expect(count).toContainText(/[1-9]\d* delivered/, { timeout: 25_000 });
+  await page.getByRole('button', { name: 'Break the line' }).click();
+  const before = Number.parseInt((await count.textContent()) ?? '0', 10);
+  await expect.poll(async () => Number.parseInt((await count.textContent()) ?? '0', 10), { timeout: 25_000 }).toBeGreaterThan(before + 1);
+  await expect(count).toContainText(' 0 lost');
+  await page.locator('footer').getByRole('button', { name: 'Motion effects' }).click();
+  await expect(page.getByRole('button', { name: 'Break the line' })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('pointing at the name slides new tiles in and cleans up after itself', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a pointer');
   const problems = await open(page, { motion: 'on' });
