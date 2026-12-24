@@ -171,7 +171,7 @@ test('the messages have the whole first screen, and the counters touch nothing',
       return { hit, canvas: box('.intro canvas').width - document.documentElement.clientWidth, lane: box('.na').top - Math.max(box('.ctas').bottom, innerWidth >= 1056 ? hud.bottom : 0), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
     expect(at, `${width}x${height}`).toMatchObject({ hit: false, canvas: 0, overflow: 0 });
-    expect(at.lane, `${width}x${height}: room for one lane above the name`).toBeGreaterThan(41);
+    expect(at.lane, `${width}x${height}: room for one lane above the name`).toBeGreaterThan(46);
   }
 });
 

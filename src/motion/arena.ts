@@ -1,12 +1,12 @@
 import { Arena, type ArenaEvent } from './arena-model';
-import { age, draw, nearest, react, type Board, type Look, type Rgb, type Scene } from './arena-draw';
+import { age, draw, nearest, react, TALL, type Board, type Look, type Rgb, type Scene } from './arena-draw';
 import { lattice } from './grid-sim';
 import { parseHex } from './hex';
 import { onModeChange } from './mode';
 
 /** What the messages have to go around, and how much room it wants. */
 const SOLID = '.eyebrow, .tagline, .btn, .facts, .na-l, .na .kernel, .hud';
-const ROOM = 9;
+const ROOM = 7;
 
 /** Runs the messages across the first screen. `live: false` paints one still moment. */
 export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, delay = 0): void {
@@ -60,12 +60,12 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     // The same dots as the backdrop, which fills the screen while this scrolls: they match at the top of the page.
     const dots = lattice(w, document.querySelector('.backdrop')?.clientHeight || innerHeight);
     const top = home.top + scrollY;
-    const first = Math.ceil((top + ROOM - dots.y0) / dots.cell);
+    const first = Math.ceil((top + 9 - dots.y0) / dots.cell);
     const rows = Math.floor((top + h - 6 - dots.y0) / dots.cell) - first;
     if (rows < 3) return;
     board = { w, h, cell: dots.cell, x0: dots.x0, y0: dots.y0 + first * dots.cell - top };
     const boxes = [...host.querySelectorAll(SOLID)].map((el) => el.getBoundingClientRect()).filter((b) => b.width)
-      .map((b) => [b.left - home.left - ROOM, b.right - home.left + ROOM, b.top - home.top - ROOM, b.bottom - home.top + ROOM] as const);
+      .map((b) => [b.left - home.left - ROOM, b.right - home.left + ROOM, b.top - home.top - ROOM, b.bottom - home.top + ROOM + dots.cell * TALL] as const);
     const now = [w, h, ...boxes.flat()].map(Math.round).join();
     if (now === layout) return;
     layout = now;

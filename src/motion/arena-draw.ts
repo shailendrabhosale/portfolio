@@ -20,6 +20,9 @@ const css = (c: Rgb, a = 1) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a.toFixed(3)})`;
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * t)) as unknown as Rgb;
 const settle = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
+/** The height of a wall, in cells. It stands up from its row of dots, so what is above a message needs this much more room. */
+export const TALL = 0.42;
+
 /** The dot nearest to a place on the canvas. */
 export const nearest = (b: Board, x: number, y: number): Point => ({ u: Math.round((x - b.x0) / b.cell), z: Math.round((y - b.y0) / b.cell) });
 
@@ -36,7 +39,7 @@ const tile = (u: number, z: number): Path2D => {
 
 export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena, sparks, rings }: Scene): void {
   const { cell } = b;
-  const tall = cell * 0.42; // height of a wall
+  const tall = cell * TALL;
   const x = (u: number) => b.x0 + u * cell, y = (z: number) => b.y0 + z * cell;
   g.clearRect(0, 0, b.w, b.h);
 
