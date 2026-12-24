@@ -13,50 +13,47 @@ const facts = [
   { k: 'Graduated', v: profile.education.year },
 ].filter((f) => f.v);
 ---
-{/* The first screen: what I do at the top, the name along the bottom edge. Messages cross all of it on the
+{/* The first screen: what I do at the top, the name from edge to edge at the bottom. Messages cross all of it on the
     background's dots and go around the text; motion/arena.ts plays them. Without JavaScript there are none. */}
 <section class="intro" aria-labelledby="name">
   <canvas data-arena aria-hidden="true"></canvas>
-  <div class="wrap">
-    <div class="screen">
-      <div class="say">
-        <p class="eyebrow"><i></i><span data-type>{profile.role}</span></p>
-        <p class="tagline">{profile.tagline}</p>
-        <div class="ctas">
-          <a class="btn btn-primary" data-magnet href="#work">See my work</a>
-          {resumeHref && <a class="btn" data-magnet href={resumeHref}>Download resume</a>}
-          <a class="btn" data-magnet href={githubUrl} rel="me noopener">GitHub</a>
-        </div>
+  <div class="wrap top">
+    <div class="say">
+      <p class="eyebrow"><i></i><span data-type>{profile.role}</span></p>
+      <p class="tagline">{profile.tagline}</p>
+      <div class="ctas">
+        <a class="btn btn-primary" data-magnet href="#work">See my work</a>
+        {resumeHref && <a class="btn" data-magnet href={resumeHref}>Download resume</a>}
+        <a class="btn" data-magnet href={githubUrl} rel="me noopener">GitHub</a>
       </div>
-      <h1 id="name"><NameArt name={profile.name} /></h1>
     </div>
-    <div class="hud" hidden>
-      <Command run="route --live" />
-      <p>click a dot or <button type="button" data-drop>drop a block</button></p>
-      <dl>
-        {['stored', 'rerouted', 'resent', 'lost'].map((k) => <div><dt>{k}</dt><dd data-count={k}>000</dd></div>)}
-      </dl>
+    <div class="side">
+      <dl class="facts">{facts.map((f) => <div><dt>{f.k}</dt><dd data-type>{f.v}</dd></div>)}</dl>
+      <div class="hud" hidden>
+        <Command run="route --live" />
+        <p>click a dot or <button type="button" data-drop>drop a block</button></p>
+        <dl>
+          {['stored', 'rerouted', 'resent', 'lost'].map((k) => <div><dt>{k}</dt><dd data-count={k}>000</dd></div>)}
+        </dl>
+      </div>
     </div>
-    <dl class="facts">{facts.map((f) => <div><dt>{f.k}</dt><dd data-type>{f.v}</dd></div>)}</dl>
   </div>
+  <h1 id="name"><NameArt name={profile.name} /></h1>
 </section>
 
 <style>
-  /* One screen tall, minus the header. Taller content just grows. */
-  .intro { --screen: calc(100vh - 3.8rem); position: relative; overflow: hidden; }
+  .intro { --screen: calc(100vh - 3.8rem); --side: 1rem; position: relative; overflow: hidden; }
   @supports (height: 100svh) { .intro { --screen: calc(100svh - 3.8rem); } }
-  canvas { position: absolute; top: 0; left: 0; width: 100%; height: var(--screen); pointer-events: none; }
-  .wrap { position: relative; }
-  .screen, .wrap { display: grid; }
-  /* The gap leaves room for one lane of messages, whatever the height. */
-  .screen { gap: 3rem; grid-template-rows: auto 1fr; min-height: var(--screen); padding-block: 2rem 1.75rem; }
-  h1 { align-self: end; }
+  canvas { position: absolute; top: 0; left: 0; width: 100%; height: min(100%, var(--screen)); pointer-events: none; }
+  .top, h1 { position: relative; }
+  h1 { margin-inline: var(--side); }
+
   .eyebrow { display: flex; align-items: center; gap: 1ch; width: fit-content; }
   .eyebrow i { flex: none; width: 0.7em; height: 0.7em; background: var(--hot); forced-color-adjust: none; }
-  .tagline { font-size: clamp(1.25rem, 2.5vw, 1.9rem); line-height: 1.4; letter-spacing: -0.012em; max-width: 25em; }
+  .tagline { font-size: clamp(1.3rem, min(2.6vw, 4.2vh), 2.2rem); line-height: 1.35; letter-spacing: -0.012em; max-width: 25em; }
   .ctas { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: clamp(1.4rem, 3vw, 2rem); }
 
-  .hud { font: var(--machine-size)/1.5 var(--machine); color: var(--ink-3); margin-bottom: 1.5rem; }
+  .hud { font: var(--machine-size)/1.5 var(--machine); color: var(--ink-3); }
   .hud[hidden] { display: none; }
   .hud :global(.cmd) { margin: 0 0 0.15rem; }
   .hud button { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; min-height: 24px; }
@@ -65,23 +62,32 @@ const facts = [
   .hud dl div { display: flex; justify-content: space-between; }
   .hud dd { color: var(--ink); }
 
-  /* Phone and tablet: the name ends the first screen, the counters and the facts follow it. */
-  .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.9rem 1.5rem; margin: 0 0 2.5rem; font: var(--machine-size)/1.55 var(--machine); }
-  .facts div:nth-child(-n + 2) { grid-column: 1 / -1; }
+  .facts { font: var(--machine-size)/1.55 var(--machine); margin: 0; }
   dt { color: var(--ink-3); }
   dd { margin: 0; }
 
-  /* Wide: the facts stand beside the text, the name runs across the bottom, the counters after its last letter. */
+  /* Phone and tablet: text, name, counters, facts, one after the other. The space above the name is a few lanes for
+     the messages, never what happens to be left of the screen. */
+  @media (max-width: 65.99rem) {
+    .intro { --side: 0.75rem; display: flex; flex-direction: column; padding-block: 1.75rem 2.25rem; }
+    .top, .side { display: contents; }
+    .say, .facts, .hud { position: relative; margin-inline: 1.25rem; }
+    h1 { margin-top: clamp(3.25rem, 8vh, 4.5rem); }
+    .hud { order: 1; margin-top: 1.5rem; }
+    .facts { order: 2; margin-top: 1.75rem; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.9rem 1.5rem; }
+    .facts div:nth-child(-n + 2) { grid-column: 1 / -1; }
+  }
+
+  /* Wide: the facts and the counters stand beside the text. The name ends the screen, unless the
+     screen is so tall that a hole would open above it: then the page goes on a little earlier. */
   @media (min-width: 66rem) {
-    .wrap { grid-template: auto 1fr / 1fr calc(26.1 * var(--machine-size)); gap: 3rem; /* 41 signs of the pixel font */ min-height: var(--screen); padding-block: clamp(2.5rem, 7vh, 4rem) 2rem; }
-    .screen { display: contents; }
-    h1 { grid-area: 2 / 1 / auto / -1; }
-    .hud { grid-area: 2 / 2; place-self: end; width: 27ch; margin: 0; }
-    .facts { grid-area: 1 / 2; grid-template-columns: 1fr; gap: 0; margin: 0; align-content: start; align-self: start; }
+    .intro { display: flex; flex-direction: column; justify-content: space-between; gap: 2.75rem; min-height: min(var(--screen), 31rem + 23.6vw); /* free height: half above the text, half above the name */ padding-block: clamp(1.25rem, 50vh - 11.8vw - 14.25rem, 3.5rem) 1.25rem; }
+    .top { display: grid; grid-template-columns: 1fr calc(26.1 * var(--machine-size)); gap: 3rem; /* 41 signs of the pixel font */ }
+    .hud { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+    @media (max-height: 45.99rem) { .hud { display: none; } .ctas { margin-top: 1.25rem; } } /* a low window keeps its room for the name */
     /* A readout: name, dots, value */
-    .facts div { display: grid; grid-template-columns: 11ch 1fr; padding-block: 0.25rem; }
+    .facts div { display: grid; grid-template-columns: 11ch 1fr; padding-block: 0.12rem; }
     .facts dt { display: flex; gap: 0.5ch; margin-right: 0.75ch; text-transform: lowercase; }
     .facts dt::after { content: ''; flex: 1; border-bottom: 2px dotted var(--line); margin-bottom: 0.45em; }
-    .facts div:nth-child(-n + 2) { grid-column: auto; }
   }
 </style>

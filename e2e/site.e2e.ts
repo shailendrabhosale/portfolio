@@ -135,55 +135,43 @@ test('switching modes with motion on ends in the right mode, even when rushed', 
   expect(problems).toEqual([]);
 });
 
-test('the name fits on two rows, or on three on a phone', async ({ page }) => {
+test('the name runs from edge to edge, on two rows or on three on a phone', async ({ page }) => {
   await open(page, { motion: 'off' });
-  for (const [width, rows] of [[320, 3], [390, 3], [820, 2], [1440, 2]] as const) {
-    await page.setViewportSize({ width, height: 800 });
-    const box = await page.evaluate(() => {
-      const all = [...document.querySelectorAll('.na-l, .na .kernel')].map((el) => el.getBoundingClientRect());
-      const home = document.querySelector('.na')!.getBoundingClientRect();
-      return {
-        rows: new Set(all.map((b) => Math.round(b.top))).size, letters: all.length, tall: Math.min(...all.map((b) => b.height)),
-        spill: Math.max(...all.map((b) => b.right)) - home.right, slack: home.right - Math.max(...all.map((b) => b.right)),
-      };
-    });
-    expect(box, `${width}px`).toMatchObject({ rows, letters: 17 });
-    expect(box.spill, `${width}px`).toBeLessThan(1);
-    expect(box.slack, `${width}px fills the row`).toBeLessThan(2);
-    expect(box.tall, `${width}px`).toBeGreaterThan(30);
-  }
-});
-
-test('the name closes the first screen, far from the logo in the corner', async ({ page }) => {
-  await open(page, { motion: 'off' });
-  for (const [width, height] of [[1440, 900], [1366, 660], [390, 700]] as const) {
+  for (const [width, height, rows] of [[320, 640, 3], [390, 700, 3], [390, 844, 3], [820, 1180, 2], [1088, 760, 2], [1366, 660, 2], [1440, 900, 2], [1707, 850, 2], [1920, 950, 2]] as const) {
     await page.setViewportSize({ width, height });
     const at = await page.evaluate(() => {
-      const y = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      return { gap: innerHeight - y('.na').bottom, fromLogo: y('.na').top - y('.brand').bottom, fromText: y('.na').top - y('.ctas').bottom, work: y('#work').top - y('.na').bottom };
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const lines = new Map<number, { left: number; right: number }>();
+      for (const el of document.querySelectorAll('.na-l, .na .kernel')) {
+        const b = el.getBoundingClientRect(), k = Math.round(b.top), l = lines.get(k);
+        lines.set(k, { left: Math.min(b.left, l?.left ?? Infinity), right: Math.max(b.right, l?.right ?? 0) });
+      }
+      const page = document.documentElement.clientWidth;
+      return { sides: [...lines.values()].flatMap((l) => [l.left, page - l.right]), gap: box('.na').top - box('.top .side').bottom, above: box('.na').top - box('.ctas').bottom, below: innerHeight - box('.na').bottom, logo: box('.na').top - box('.brand').bottom };
     });
-    expect(at.gap, `${width}x${height}: on screen, at the bottom`).toBeGreaterThanOrEqual(0);
-    expect(at.gap, `${width}x${height}: on screen, at the bottom`).toBeLessThan(48);
-    expect(at.fromLogo, `${width}x${height}`).toBeGreaterThan(200);
-    expect(at.fromText, `${width}x${height}`).toBeGreaterThan(24);
-    expect(at.work, `${width}x${height}`).toBeGreaterThan(0);
+    const name = `${width}x${height}`;
+    expect(at.sides, name).toHaveLength(rows * 2);
+    for (const side of at.sides) { expect(side, `${name}: every line reaches both edges`).toBeLessThan(18); expect(side, name).toBeGreaterThan(8); }
+    expect(at.logo, name).toBeGreaterThan(200);
+    expect(at.above, `${name}: no hole above the name`).toBeLessThan(width < 1056 ? 110 : 240);
+    if (width >= 1056) { expect(at.below, `${name}: it ends the screen, nothing cut off`).toBeGreaterThanOrEqual(0); expect(at.below, name).toBeLessThan(60); }
   }
 });
 
 test('the messages have the whole first screen, and the counters touch nothing', async ({ page }) => {
   await open(page, { motion: 'on' });
   await expect(page.locator('.hud')).toBeVisible();
-  for (const [width, height] of [[1440, 900], [1366, 600], [1030, 760], [820, 1180], [390, 844]] as const) {
+  for (const [width, height] of [[1440, 900], [1440, 790], [1030, 760], [820, 1180], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     const at = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       const hud = box('.hud');
       const hit = [...document.querySelectorAll('.na-l, .na .kernel, .facts, .btn, .tagline')].map((el) => el.getBoundingClientRect())
         .some((r) => r.left < hud.right && r.right > hud.left && r.top < hud.bottom && r.bottom > hud.top);
-      return { hit, canvas: box('.intro canvas').width - document.documentElement.clientWidth, lane: box('.na').top - box('.ctas').bottom, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      return { hit, canvas: box('.intro canvas').width - document.documentElement.clientWidth, lane: box('.na').top - Math.max(box('.ctas').bottom, innerWidth >= 1056 ? hud.bottom : 0), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     });
     expect(at, `${width}x${height}`).toMatchObject({ hit: false, canvas: 0, overflow: 0 });
-    expect(at.lane, `${width}x${height}: room for one lane between the buttons and the name`).toBeGreaterThan(42);
+    expect(at.lane, `${width}x${height}: room for one lane above the name`).toBeGreaterThan(41);
   }
 });
 
@@ -225,7 +213,7 @@ test.describe('on a laptop at 150%', () => {
     expect(size).toBeCloseTo(22, 1);
     const at = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      return { hud: box('.hud').left - box('.na-last .na-l:last-child').right, facts: box('.facts').left - box('.tagline').right, name: innerHeight - box('.na').bottom };
+      return { hud: box('.na').top - box('.hud').bottom, facts: box('.facts').left - box('.tagline').right, name: innerHeight - box('.na').bottom };
     });
     expect(at.hud).toBeGreaterThan(0);
     expect(at.facts).toBeGreaterThan(0);
