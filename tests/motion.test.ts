@@ -4,8 +4,10 @@ import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
 import { direction, nextTile } from '../src/motion/headline';
 import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
-import { breath, parseHex } from '../src/motion/backdrop';
-import { MEND, Wire } from '../src/motion/wire-model';
+import { current } from '../src/motion/backdrop';
+import { parseHex } from '../src/motion/hex';
+import { Arena } from '../src/motion/arena-model';
+import { project, scale, unproject, view } from '../src/motion/arena-draw';
 import { readFileSync } from 'node:fs';
 
 const settle = (sim: GridSim, seconds: number) => {
@@ -92,58 +94,70 @@ describe('dot grid', () => {
   });
 });
 
-describe('the line on the first screen', () => {
-  const run = (line: Wire, seconds: number, each?: (events: ReturnType<Wire['step']>) => void) => {
-    for (let t = 0; t < seconds; t += 1 / 60) { const events = line.step(1 / 60); each?.(events); }
-  };
-  it('delivers each message once, whatever breaks', () => {
-    let seed = 7;
-    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (const size of [13, 33]) {
-      const line = new Wire(size);
-      let open = 0;
-      const count = (events: ReturnType<Wire['step']>) => {
-        for (const e of events) {
-          if (e.type === 'send') open = 1;
-          if (e.type === 'deliver') { expect(open).toBe(1); open = 0; }
-          if (e.type === 'pass') expect(line.isDown(e.tile), 'never crosses a gap').toBe(false);
-        }
-        expect(line.lost).toBe(0);
-        expect(line.x).toBeLessThanOrEqual(size - 1);
-      };
-      run(line, 240, (events) => { count(events); if (random() < 0.02) count(line.break(Math.floor(random() * size))); });
-      expect(line.delivered).toBeGreaterThan(10);
-      expect(line.resent).toBeGreaterThan(0);
-      run(line, 20, count);
-      expect(line.sent - line.delivered).toBeLessThanOrEqual(1);
+describe('the arena', () => {
+  const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  it('stores each message once and loses none, whatever falls in the way', () => {
+    for (const [cols, rows] of [[33, 11], [33, 5], [17, 9]] as const) {
+      const random = dice(7);
+      const a = new Arena(cols, rows, random);
+      let quiet = 0;
+      for (let i = 0; i < 60 * 240; i++) {
+        const before = a.delivered;
+        a.step(1 / 60);
+        if (random() < 0.01) a.drop(Math.floor(random() * (cols + 1)), Math.floor(random() * (rows + 1)));
+        quiet = a.delivered > before ? 0 : quiet + 1;
+        expect(a.lost).toBe(0);
+        expect(quiet, 'never stuck').toBeLessThan(60 * 60);
+      }
+      expect(a.delivered).toBeGreaterThan(20);
+      expect(a.resent).toBeGreaterThan(0);
+      expect(a.duplicates, 'a second copy arrives').toBeGreaterThan(0);
+      expect(a.stored.size).toBeLessThanOrEqual(a.sent);
+      expect(a.stored.size).toBeGreaterThanOrEqual(a.delivered);
     }
   });
-  it('waits at a gap, and starts again when the tile under it falls', () => {
-    const line = new Wire(33, 0);
-    line.step(1 / 60);
-    line.break(6);
-    run(line, MEND * 0.9);
-    expect(Math.round(line.x)).toBe(5);
-    expect(line.resent).toBe(0);
-    run(line, 0.6);
-    expect(line.x).toBeGreaterThan(6);
-    expect(line.break(Math.round(line.x)).map((e) => e.type)).toEqual(['break', 'drop']);
-    expect(line).toMatchObject({ resent: 1, sent: 1, flying: false });
+  it('never runs through a wall of light or a block', () => {
+    const a = new Arena(33, 9, dice(3));
+    for (let i = 0; i < 60 * 120; i++) {
+      a.step(1 / 60);
+      const taken = a.runners.flatMap((r) => r.path.slice(Math.floor(r.tail)).map((p) => `${p.u},${p.z}`));
+      expect(new Set(taken).size).toBe(taken.length);
+      for (const b of a.blocks) expect(taken).not.toContain(`${b.u},${b.z}`);
+      for (const r of a.runners) for (const p of r.path) expect(p.u >= 0 && p.u <= 33 && p.z >= 0 && p.z <= 9).toBe(true);
+    }
   });
-  it('holds both ends and ignores a tile that is already out', () => {
-    const line = new Wire(13);
-    expect([line.break(0), line.break(12), line.break(99)]).toEqual([[], [], []]);
-    expect(line.break(4)).toHaveLength(1);
-    expect(line.break(4)).toHaveLength(0);
+  it('goes around a block, and starts again after a hit', () => {
+    const a = new Arena(33, 9, dice(5));
+    while (!a.runners.length) a.step(1 / 60);
+    const r = a.runners[0]!;
+    expect(a.ahead(r, 2).map((e) => e.type)).toEqual(['block']);
+    for (let i = 0; i < 40; i++) a.step(1 / 60);
+    expect(a.rerouted).toBe(1);
+    expect(r.state).toBe('run');
+    expect(a.ahead(r, 0).map((e) => e.type)).toEqual(['crash']);
+    expect([r.state, a.resent, a.lost]).toEqual(['dead', 1, 0]);
+  });
+  it('puts a tap on the node the visitor sees', () => {
+    for (const [w, h, tile] of [[1088, 236, 32.57], [350, 160, 20.1]] as const) {
+      const v = view(w, h, tile);
+      expect(scale(v, v.rows)).toBeCloseTo(0.5);
+      for (const [u, z] of [[0, 0], [v.cols, v.rows], [7, 3]] as const) {
+        const [x, y] = project(v, u, z);
+        expect(y).toBeGreaterThan(0);
+        expect(unproject(v, x, y).u).toBeCloseTo(u);
+        expect(unproject(v, x, y).z).toBeCloseTo(z);
+      }
+    }
   });
 });
 
-describe('the glow around the dots', () => {
-  it('starts dark, brightens, dims to nothing and moves on to the next pattern', () => {
-    expect(breath(0)[0]).toBe(0);
-    expect(breath(1.85)[0]).toBeCloseTo(1);
-    expect(breath(4)[0]).toBe(0);
-    expect(breath(5)[1]).toBe(1);
+describe('the current in the grid', () => {
+  it('flows on slowly and never goes dark or glaring', () => {
+    for (let t = 0; t < 60; t++) {
+      expect(current(t + 1)[0]).toBeGreaterThan(current(t)[0]);
+      expect(current(t)[1]).toBeGreaterThan(0.25);
+      expect(current(t)[1]).toBeLessThan(0.85);
+    }
   });
 });
 

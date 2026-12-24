@@ -1,5 +1,3 @@
-import { pulseFrom } from './pulse';
-
 /** The name in tiles. The Kernel's hot square sends a light through the letters: it lights each one and
  *  slides new patterns into its tiles. All times in milliseconds. */
 const T = {
@@ -75,7 +73,7 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   const run = () => {
     letters.forEach(({ cells, at }) => later(() => {
       const core = cells.find((c) => 'core' in c.dataset);
-      if (core) { heat(core); pulseFrom(core, 0.35); }
+      if (core) heat(core);
       cells.filter((c) => !c.dataset['t']?.endsWith('solid')).forEach((c, k) => later(() => slide(c, nextTile(c.dataset['t'] ?? '')), k * T.tile));
     }, at));
   };

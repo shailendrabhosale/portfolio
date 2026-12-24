@@ -1,0 +1,21 @@
+---
+import '../styles/arena.css';
+import Command from './Command.astro';
+---
+{/* Between the text and the name. motion/arena.ts plays it; without JavaScript the space stays empty. */}
+<div class="arena" data-arena>
+  <div class="arena-in">
+    <canvas aria-hidden="true"></canvas>
+    <button type="button" hidden aria-label="Drop a block in front of a message"></button>
+    <div class="hud">
+      <Command run="route --live" />
+      <p>tap the grid,<br />block a message</p>
+    </div>
+    <dl class="hud">
+      <div><dt>stored</dt><dd data-count="stored">000</dd></div>
+      <div><dt>rerouted</dt><dd data-count="rerouted">000</dd></div>
+      <div><dt>resent</dt><dd data-count="resent">000</dd></div>
+      <div><dt>lost</dt><dd data-count="lost">000</dd></div>
+    </dl>
+  </div>
+</div>

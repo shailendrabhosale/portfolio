@@ -1,4 +1,5 @@
 ---
+import Command from './Command.astro';
 import { profile, githubUrl } from '../data/site';
 import { resumeHref } from '../data/resume';
 import Kernel from './Kernel.astro';
@@ -12,6 +13,7 @@ const links = [
 <section id="contact" class="section" aria-labelledby="contact-title">
   <div class="wrap grid">
     <div>
+      <Command run="ping shailendra" />
       <h2 id="contact-title" class="section-title">Hiring for a backend role?</h2>
       <p class="lede">I'm an immediate joiner and open to relocating anywhere.</p>
       <ul class="links">

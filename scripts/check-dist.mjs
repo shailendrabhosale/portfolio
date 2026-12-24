@@ -61,9 +61,17 @@ for (const f of files.filter((p) => extname(p) === '.css')) {
   if (/animation:[^;}]*\b(scroll|view)\(/.test(readFileSync(f, 'utf8'))) fail(`${rel(f)}: scroll timeline inside the animation shorthand`);
 }
 
+for (const f of files.filter((p) => extname(p) === '.css')) {
+  if (/url\(["']?data:font/.test(readFileSync(f, 'utf8'))) fail(`${rel(f)}: font inside the CSS (CSP font-src 'self' blocks it)`);
+}
+
 // Budgets (gzip): keep the page light enough for slow mobile networks.
 const sizeOf = (ext) => files.filter((f) => extname(f) === ext).reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0);
-const budget = { '.js': 14_000, '.css': 12_000, '.html': 30_000 };
+// Script: 12 KB for what every page loads, 18 KB with the two canvases that load once the page is idle.
+const entry = [...new Set(html.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<script[^>]* src="(\/_astro\/[^"]+)"/g)].map((m) => m[1])))];
+const first = entry.reduce((n, f) => n + gzipSync(readFileSync(join(dist, f))).length, 0);
+if (first > 12_000) fail(`script loaded up front is ${first} B gzip, budget 12000 B`);
+const budget = { '.js': 18_000, '.css': 12_000, '.html': 30_000 };
 const report = {};
 for (const [ext, max] of Object.entries(budget)) {
   const n = sizeOf(ext);

@@ -1,4 +1,5 @@
 ---
+import Command from '../components/Command.astro';
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
@@ -20,6 +21,7 @@ const rest = projects.filter((p) => !p.featured);
     <Hero />
     <section id="work" class="section" aria-labelledby="work-title">
       <div class="wrap">
+        <Command run="open systems" />
         <h2 id="work-title" class="section-title">Systems I've built</h2>
         <p class="lede">Each project lists what is shipped and tested today, separately from what is planned.</p>
         <div class="stack">

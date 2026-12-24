@@ -1,8 +1,10 @@
 ---
+import Command from './Command.astro';
 import { skills } from '../data/skills';
 ---
 <section id="skills" class="section" aria-labelledby="skills-title">
   <div class="wrap">
+    <Command run="list toolbox" />
     <h2 id="skills-title" class="section-title">What I work with</h2>
     <p class="lede">Backend first. Every item here is used in a project above, not listed to fill space.</p>
     <dl class="groups">

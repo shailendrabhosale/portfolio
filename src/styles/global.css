@@ -1,5 +1,8 @@
 /* Palettes live in modes.css. */
+/* The machine voice: small print, counters and commands. A pixel font, cut down to the signs in use. */
+@font-face { font-family: 'Departure Mono'; src: url('../fonts/departure-mono.woff2') format('woff2'); font-display: swap; }
 :root {
+  --machine: 'Departure Mono', var(--mono);
   --mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --max: 68rem;
@@ -31,8 +34,8 @@ a:hover { text-decoration-thickness: 2px; }
 .section { padding-block: clamp(3.5rem, 8vw, 6rem); border-top: 1px solid var(--line); }
 
 .eyebrow {
-  font: 500 0.78rem/1 var(--mono);
-  letter-spacing: 0.08em;
+  font: 0.88rem/1.3 var(--machine);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--accent);
   margin-bottom: 0.9rem;
@@ -40,8 +43,15 @@ a:hover { text-decoration-thickness: 2px; }
 .section-title { font-size: clamp(1.7rem, 3.6vw, 2.4rem); letter-spacing: -0.025em; }
 .lede { color: var(--ink-2); max-width: 44rem; margin-top: 0.75rem; }
 
+/* A command: name, the logo's square as the prompt, what was asked. */
+.cmd { display: flex; align-items: center; gap: 0.75ch; font: 0.88rem/1.3 var(--machine); color: var(--ink-2); margin-bottom: 0.8rem; white-space: nowrap; }
+.cmd span:first-child { color: var(--ink-3); }
+.cmd i { flex: none; width: 0.62em; height: 0.62em; background: var(--hot); forced-color-adjust: none; }
+.cmd span:last-child::after { content: ''; display: inline-block; width: 0.62em; height: 1em; margin-left: 0.4ch; vertical-align: -0.12em; background: var(--ink-3); }
+[data-motion='on'] .cmd span:last-child::after { animation: caret 1.1s steps(1) infinite; }
+
 /* Lists of tools: plain words with a slash between them. */
-.chips { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; list-style: none; font: 500 0.85rem/1.6 var(--mono); color: var(--ink-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.15rem 0.6rem; list-style: none; font: 0.85rem/1.6 var(--machine); color: var(--ink-2); }
 .chips li:not(:last-child)::after { content: '/'; content: '/' / ''; margin-left: 0.6rem; color: var(--ink-3); }
 
 /* Lists of finished things: a small square, like the one in the logo. */

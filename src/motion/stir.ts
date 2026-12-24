@@ -1,5 +1,3 @@
-import { pulseFrom } from './pulse';
-
 /** Small signs of life: every second or so, one little square somewhere on screen takes its turn. */
 const EVERY = 1100;
 const TURN = 1000;
@@ -25,7 +23,6 @@ export function stir(root: ParentNode, signal: AbortSignal): void {
     } else if (el.matches('.pm')) { // one tile of a project's mark spins, hot at first
       const tile = any([...el.children])?.firstElementChild;
       tile?.animate([{ transform: 'rotate(0deg)', fill: 'var(--hot)' }, { transform: 'rotate(360deg)' }], options);
-      pulseFrom(el, 0.3);
     } else if (el.matches('.badge')) {
       el.firstElementChild?.animate([{ transform: 'none' }, { transform: 'scale(1.7) rotate(90deg)', offset: 0.5 }, { transform: 'rotate(180deg)' }], options);
     } else { // the small square in front of a list item

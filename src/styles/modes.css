@@ -131,8 +131,7 @@ html[data-mode='terminal'] body::after { /* scanlines */
   content: ''; position: fixed; inset: 0; z-index: 60; pointer-events: none;
   background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px);
 }
-html[data-mode='terminal'] :is(h1, h2, h3) { letter-spacing: -0.03em; }
-html[data-mode='terminal'] .section-title::before { content: '$ '; content: '$ ' / ''; color: var(--accent); }
+html[data-mode='terminal'] :is(h2, h3, h4) { font-family: var(--machine); font-weight: 400; letter-spacing: -0.02em; }
 html[data-mode='terminal'] h1:not(:has(.na))::after { content: '_'; content: '_' / ''; color: var(--accent); }
 html[data-mode='terminal'][data-motion='on'] h1:not(:has(.na))::after { animation: caret 1s steps(1) 4; } /* four blinks, then still */
 @keyframes caret { 50% { opacity: 0; } }

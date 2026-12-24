@@ -1,44 +1,40 @@
 import { GridSim, STRIDE } from './grid-sim';
 import { onPulse } from './pulse';
 import { onModeChange } from './mode';
+import { parseHex } from './hex';
 
-/** The glow around the dots comes and goes: each breath lasts LIT of a PERIOD, then the grid is dark. */
-const PERIOD = 4.4;
-const LIT = 3.7;
-const FRAME = 33;   // ms: the glow is slow, so on its own it draws at half the frame rate
-const SWELL = 2100; // ms between two ripples that start by themselves
-export const breath = (seconds: number): readonly [number, number] => {
-  const t = seconds % PERIOD;
-  return [t < LIT ? Math.sin((Math.PI * t) / LIT) ** 2 : 0, Math.floor(seconds / PERIOD)];
-};
+/** The light in the grid: two slow currents that bend around each other and never repeat on screen. The whole
+ *  grid swells and sinks with a long breath, and never goes fully dark. Returns how far it has flowed, how bright. */
+const FRAME = 33;    // ms: the current is slow, so on its own it draws at half the frame rate
+const SWELL = 11;    // seconds from one high point to the next
+export const current = (seconds: number): readonly [number, number] =>
+  [2 + seconds * 0.16, 0.55 + 0.25 * Math.sin((2 * Math.PI * seconds) / SWELL)];
 
 /** Draws the dot grid on one fixed canvas behind the page. Shaders after React Bits' DotGrid (see NOTICE.md).
- *  The glow around the dots is a soft patch in one of the logo's patterns (arcs, stripes, dots), large. Each
- *  breath has its own place, pattern and pair of colors; `breath` holds how bright and which one.
+ *  `flow` holds how far the current has come and how bright it is. Dots in it grow, take its color and glow.
  *  Both shaders read the colors, so both need the same precision. */
 const VERT = `#version 300 es
 layout(location=0) in vec2 corner;
 layout(location=1) in vec4 motion;
 layout(location=2) in vec2 state;
-uniform vec2 res; uniform vec2 breath; uniform vec3 base; uniform vec3 active_; uniform vec3 hot; uniform vec3 cool;
+uniform vec2 res; uniform vec2 flow; uniform vec3 base; uniform vec3 active_; uniform vec3 hot; uniform vec3 cool;
 out vec2 local; out float len; out float radius; out float energy; out float aura; out vec3 glow;
-float pattern(vec2 q, float n){
-  float kind = mod(n, 3.0);
-  float f = 0.5 + 0.5 * cos(0.045 * (kind < 0.5 ? length(q) : dot(q, vec2(0.6, 0.8))));
-  if (kind > 1.5) f = (0.5 + 0.5 * cos(q.x * 0.045)) * (0.5 + 0.5 * cos(q.y * 0.045));
-  float reach = 0.34 * max(res.x, res.y);
-  return smoothstep(0.2, 0.9, f) * exp(-dot(q, q) / (reach * reach));
+float ribbon(vec2 p, float t, float turn){
+  vec2 warp = vec2(sin(p.y * 1.9 + t * 0.9) + 0.5 * sin(p.x * 1.1 - t * 0.6), cos(p.x * 1.5 - t * 0.7) + 0.5 * cos(p.y * 2.3 + t * 0.5));
+  float v = sin(p.x * 1.5 * turn + p.y * 2.6 + 1.25 * warp.x + 0.6 * warp.y + t);
+  return pow(1.0 - abs(v), 2.6);
 }
-vec3 shade(float n){ float k = mod(n, 3.0); return k < 0.5 ? active_ : k < 1.5 ? hot : cool; }
 void main(){
   energy = state.x;
   radius = 1.5 * state.y * (1.0 + 0.9 * energy);
   float speed = length(motion.zw);
   vec2 dir = speed > 0.001 ? motion.zw / speed : vec2(1.0, 0.0);
   len = min(9.0, speed * 0.018);
-  vec2 q = motion.xy - res * vec2(fract(breath.y * 0.618 + 0.7), fract(breath.y * 0.414 + 0.3));
-  aura = breath.x * pattern(q, breath.y);
-  glow = mix(shade(breath.y), shade(breath.y + 1.0), 0.5 + 0.5 * sin(q.x * 0.004 + q.y * 0.006));
+  vec2 m = motion.xy / 520.0;
+  float one = ribbon(m, flow.x, 1.0), two = ribbon(m * 0.8 + 3.7, -0.7 * flow.x, -1.0);
+  aura = flow.y * clamp(one + 0.8 * two, 0.0, 1.0);
+  glow = mix(mix(active_, hot, 0.5 + 0.5 * sin(m.x * 1.3 + flow.x * 0.5)), cool, two / (one + two + 0.05));
+  radius *= 1.0 + 0.65 * aura;
   float pad = max(radius * (1.0 + 2.0 * energy) + 2.0, aura > 0.02 ? 11.0 : 0.0);
   local = corner * vec2(len + pad, pad);
   vec2 p = motion.xy + dir * local.x + vec2(-dir.y, dir.x) * local.y;
@@ -59,17 +55,10 @@ void main(){
   a *= mix(1.0, 0.75, energy);
   vec3 tint = mix(base, active_, clamp(energy * 1.6, 0.0, 1.0));
   tint = mix(tint, hot, smoothstep(0.45, 0.95, energy));
-  tint = mix(tint, glow, aura * 0.8);
-  float around = aura * 0.42 * exp(-max(d, 0.0) / 4.0) * clamp(1.0 - d / 9.5, 0.0, 1.0) * (1.0 - a);
+  tint = mix(tint, glow, aura * 0.85);
+  float around = aura * aura * 0.3 * exp(-max(d, 0.0) / 4.5) * clamp(1.0 - d / 9.5, 0.0, 1.0) * (1.0 - a);
   color = vec4(tint * a + glow * around, a + around);
 }`;
-
-export function parseHex(value: string): [number, number, number] {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim())?.[1];
-  if (!m) return [0.5, 0.5, 0.5];
-  const hex = m.length === 3 ? m.replace(/./g, '$&$&') : m;
-  return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
-}
 
 function link(gl: WebGL2RenderingContext): WebGLProgram | null {
   const program = gl.createProgram();
@@ -96,7 +85,7 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
 
   const sim = new GridSim();
   const uniform = (name: string) => gl.getUniformLocation(program, name);
-  const uRes = uniform('res'), uBase = uniform('base'), uActive = uniform('active_'), uHot = uniform('hot'), uSquare = uniform('square'), uCool = uniform('cool'), uBreath = uniform('breath');
+  const uRes = uniform('res'), uBase = uniform('base'), uActive = uniform('active_'), uHot = uniform('hot'), uSquare = uniform('square'), uCool = uniform('cool'), uFlow = uniform('flow');
 
   gl.useProgram(program);
   gl.enable(gl.BLEND);
@@ -119,6 +108,11 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
   let lost = false;
   const born = performance.now();
 
+  let paper = 1;
+  const light = (seconds: number) => {
+    const [way, level] = current(live ? seconds : 0);
+    gl.uniform2f(uFlow, way, level * paper);
+  };
   const draw = (upload = true) => {
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (upload) gl.bufferData(gl.ARRAY_BUFFER, sim.instances, gl.DYNAMIC_DRAW);
@@ -129,16 +123,14 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
     if (lost || signal.aborted) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
     last = now;
-    const t = (now - born) / 1000;
-    const [level, number] = breath(t);
-    gl.uniform2f(uBreath, level, number);
+    light((now - born) / 1000);
     const moving = sim.step(dt);
     draw(moving || !still);
     still = !moving;
     if (moving) raf = requestAnimationFrame(frame);
-    else nap = setTimeout(wake, level ? FRAME : (PERIOD - (t % PERIOD)) * 1000);
+    else nap = setTimeout(wake, FRAME);
   };
-  /** While the dots are at rest only the glow draws, and nothing at all in the dark between two breaths. */
+  /** While the dots are at rest only the light moves: the same dots, a new time. A hidden tab draws nothing. */
   const wake = () => {
     clearTimeout(nap);
     if (raf || lost || !live || document.hidden || signal.aborted) return;
@@ -152,6 +144,9 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
     gl.uniform3fv(uActive, parseHex(css.getPropertyValue('--hot')));
     gl.uniform3fv(uHot, parseHex(css.getPropertyValue('--spark')));
     gl.uniform3fv(uCool, parseHex(css.getPropertyValue('--ok')));
+    // On paper the same light reads as ink, so it gets less of it.
+    paper = parseHex(css.getPropertyValue('--bg'))[1] > 0.5 ? 0.6 : 1;
+    light((performance.now() - born) / 1000);
     gl.uniform1f(uSquare, Number(css.getPropertyValue('--dot-shape')) || 0);
     draw();
   };
@@ -169,13 +164,6 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
     wake();
   };
 
-  // Ripples that start by themselves, so the grid never looks asleep.
-  const swell = live ? setInterval(() => {
-    if (document.hidden) return;
-    sim.shock(Math.random() * canvas.clientWidth, Math.random() * canvas.clientHeight, 0.5 + 0.4 * Math.random());
-    wake();
-  }, SWELL) : undefined;
-
   document.body.prepend(canvas);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -185,7 +173,6 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(raf);
     clearTimeout(nap);
-    clearInterval(swell);
     observer.disconnect();
     canvas.remove();
     gl.getExtension('WEBGL_lose_context')?.loseContext();

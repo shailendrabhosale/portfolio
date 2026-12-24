@@ -11,4 +11,7 @@ themselves may not be sold, sublicensed or redistributed, alone, in a bundle or 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
 Full text: https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md
 
-`flow-model.ts` and `flow.ts` (the ChatConnect simulation), `logo.ts` and `headline.ts` are original to this site.
+`Departure Mono` (`src/fonts/`) by Helena Zhang, SIL Open Font License 1.1, cut down to the signs the site uses; the
+license text is next to it.
+
+`arena-model.ts`, `arena-draw.ts` and `arena.ts`, `flow-model.ts` and `flow.ts` (the ChatConnect simulation), `logo.ts` and `headline.ts` are original to this site.
