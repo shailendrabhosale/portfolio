@@ -96,10 +96,11 @@ describe('dot grid', () => {
 
 describe('the messages on the first screen', () => {
   const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  /** Text, facts and the name as boxes of dots, on a laptop, on a short window and on a phone. */
+  /** Text, facts and the name as boxes of dots, on a laptop, on a short window, on one with a single free lane and on a phone. The name goes from edge to edge. */
   const PAGES = {
-    laptop: [64, 38, [[7, 2, 29, 13], [41, 2, 57, 9], [7, 26, 57, 37]]],
-    short: [64, 26, [[7, 2, 29, 12], [41, 2, 57, 9], [7, 14, 57, 25]]],
+    laptop: [64, 38, [[7, 2, 29, 13], [41, 2, 57, 15], [1, 21, 63, 26], [1, 28, 63, 37]]],
+    short: [64, 28, [[7, 2, 29, 12], [41, 2, 57, 9], [1, 15, 63, 19], [1, 21, 63, 28]]],
+    low: [61, 26, [[7, 0, 29, 11], [41, 0, 57, 8], [1, 13, 60, 17], [1, 18, 60, 26]]],
     phone: [16, 33, [[1, 1, 15, 14], [1, 22, 15, 32]]],
   } as const;
   const page = (name: keyof typeof PAGES, seed: number) => {
@@ -133,6 +134,15 @@ describe('the messages on the first screen', () => {
       expect(a.stored.size).toBeGreaterThanOrEqual(a.delivered);
     });
   }
+  it('keeps a single free lane busy', () => {
+    for (const seed of [3, 5, 11]) {
+      const { a } = page('low', seed);
+      let busy = 0;
+      for (let i = 0; i < 60 * 120; i++) { a.step(1 / 60); if (a.runners.length) busy++; }
+      expect(busy / (60 * 120), `seed ${seed}`).toBeGreaterThan(0.75);
+      expect(a.stored.size).toBeGreaterThan(5);
+    }
+  });
   it('goes around a block, and starts again after a hit', () => {
     const { a } = page('laptop', 5);
     while (!a.runners.length) a.step(1 / 60);

@@ -44,6 +44,7 @@ export class Arena {
   #clear: number[] = [];  // rows with nothing solid in them
   #random: () => number;
   #fault = 2.4;
+  #narrow: number;        // 1 with room to pass, up to 4 with a single lane: blocks come less often and go sooner
 
   /** `solid` tells which dots the page covers. */
   constructor(cols: number, rows: number, solid: (u: number, z: number) => boolean = () => false, random: () => number = Math.random, delay = 0) {
@@ -57,6 +58,7 @@ export class Arena {
       for (let u = 0; u <= cols; u++) if (solid(u, z)) covered = this.#solid[this.#key(u, z)] = 1;
       if (!covered) this.#clear.push(z);
     }
+    this.#narrow = Math.min(4, Math.max(1, 5 / Math.max(1, this.#clear.length)));
     const count = Math.min(7, Math.max(2, Math.round(this.#clear.length / 1.6)));
     this.#slots = Array.from({ length: count }, (_, i) => ({ id: 0, wait: delay + i * 0.7, next: 1 }));
   }
@@ -95,7 +97,7 @@ export class Arena {
 
     this.#fault -= dt;
     if (this.#fault <= 0) {
-      this.#fault = 1.3 + this.#random() * 1.5;
+      this.#fault = (1.3 + this.#random() * 1.5) * this.#narrow;
       const running = this.runners.filter((r) => r.state === 'run');
       const r = running[Math.floor(this.#random() * running.length)];
       if (r) events.push(...this.ahead(r, this.#random() < 0.1 ? 0 : 4 + Math.floor(this.#random() * 7)));
@@ -117,7 +119,7 @@ export class Arena {
       way = { r, i };
     }
     if (u < 2 || u > this.cols - 2 || this.blocks.length >= MAX_BLOCKS || this.blocks.some((b) => b.u === u && b.z === z)) return [];
-    this.blocks.push({ u, z, age: 0, life: LIFE });
+    this.blocks.push({ u, z, age: 0, life: LIFE / Math.sqrt(this.#narrow) });
     events.push({ type: 'block', u, z, dir: 1 });
     // It turns off a little before the block. With no other way it runs up to it and looks again.
     if (way && !this.#replan(way.r, Math.max(Math.floor(way.r.at) + 1, way.i - 2)) && !this.#replan(way.r, Math.floor(way.r.at) + 1)) {
