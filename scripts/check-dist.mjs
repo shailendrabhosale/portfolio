@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { parseRedirects } from './serve-dist.mjs';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 const errors = [];
@@ -69,13 +70,18 @@ for (const [ext, max] of Object.entries(budget)) {
   report[ext] = `${(n / 1024).toFixed(1)} KB`;
   if (n > max) fail(`${ext} total ${n} B gzip exceeds budget ${max} B`);
 }
-for (const must of ['index.html', '404.html', 'robots.txt', 'sitemap-index.xml', '_headers', 'og.png', 'favicon.svg']) {
+for (const must of ['index.html', '404.html', 'robots.txt', 'sitemap-index.xml', '_headers', '_redirects', 'og.png', 'favicon.svg']) {
   if (!existsSync(join(dist, must))) fail(`missing ${must}`);
 }
 
-// A résumé in dist/ that the page never links to means the link logic broke.
-if (existsSync(join(dist, 'resume.pdf')) && !readFileSync(join(dist, 'index.html'), 'utf8').includes('href="/resume.pdf"')) {
-  fail('resume.pdf is in dist/ but index.html does not link to it');
+// A PDF in dist/ that the page never links to means the resume link broke.
+for (const f of files.filter((p) => extname(p) === '.pdf')) {
+  if (!readFileSync(join(dist, 'index.html'), 'utf8').includes(`href="${rel(f)}"`)) fail(`${rel(f)} is in dist/ but index.html does not link to it`);
+}
+if (existsSync(join(dist, '_redirects'))) {
+  for (const { from, to } of parseRedirects(readFileSync(join(dist, '_redirects'), 'utf8'))) {
+    if (!existsSync(join(dist, to))) fail(`_redirects: ${from} leads to ${to}, which does not exist`);
+  }
 }
 
 if (errors.length) {

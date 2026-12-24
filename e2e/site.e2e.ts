@@ -35,6 +35,18 @@ for (const mode of MODES) {
   });
 }
 
+test('the resume opens under its own name, from the page and from its first address', async ({ page, request }) => {
+  await open(page, { motion: 'off' });
+  const link = page.getByRole('link', { name: 'Download resume' });
+  await expect(link).toHaveAttribute('href', '/Shailendra_Bhosale.pdf');
+  for (const path of ['/Shailendra_Bhosale.pdf', '/resume.pdf']) {
+    const answer = await request.get(path);
+    expect(answer.url()).toMatch(/\/Shailendra_Bhosale\.pdf$/);
+    expect(answer.headers()['content-type']).toBe('application/pdf');
+    expect((await answer.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  }
+});
+
 test('a first visit follows the system', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page);

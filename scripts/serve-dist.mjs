@@ -1,4 +1,5 @@
-// Serves dist/ with the real response headers from dist/_headers, so browser tests run under the live CSP.
+// Serves dist/ with the real headers and redirects from dist/_headers and dist/_redirects, so browser tests
+// run under the live CSP.
 // Usage: node scripts/serve-dist.mjs [port]
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -25,6 +26,14 @@ export function parseHeaders(text) {
   return rules;
 }
 
+/** Cloudflare Pages format: "from to status", exact paths only here. */
+export function parseRedirects(text) {
+  return text.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => {
+    const [from, to, status = '302'] = l.split(/\s+/);
+    return { from, to, status: Number(status) };
+  });
+}
+
 export function headersFor(rules, path) {
   const out = {};
   for (const rule of rules) {
@@ -39,11 +48,18 @@ export function headersFor(rules, path) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.argv[2] ?? 4173);
   const rules = parseHeaders(readFileSync(join(dist, '_headers'), 'utf8'));
+  const redirects = parseRedirects(readFileSync(join(dist, '_redirects'), 'utf8'));
   createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+    const moved = redirects.find((r) => r.from === path); // Pages applies redirects before files and headers
+    if (moved) {
+      res.writeHead(moved.status, { location: moved.to });
+      res.end();
+      return;
+    }
     let file = join(dist, normalize(path));
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-    const found = file.startsWith(dist) && existsSync(file) && !file.endsWith('_headers');
+    const found = file.startsWith(dist) && existsSync(file) && !/_(headers|redirects)$/.test(file);
     if (!found) file = join(dist, '404.html');
     const headers = headersFor(rules, path);
     // This server speaks plain http, and WebKit would rewrite its own files to https.

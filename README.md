@@ -51,7 +51,9 @@ Everything personal lives in three files; components never hold content.
 - `src/data/site.ts`: name, links, email, LinkedIn, education. A `null` field is hidden, never shown as a placeholder.
 - `src/data/projects.ts`: projects. Rule: `shipped` holds only what is built and tested; plans go in `next`.
 - `src/data/skills.ts`: skill groups.
-- Resume: `public/resume.pdf`. Replace the file to update it; the Resume links appear only when it exists.
+- Resume: `public/Shailendra_Bhosale.pdf`. Replace the file to update it; the Resume links appear only when it exists.
+  To rename it, change `resumePath` in `src/data/site.ts`, its rule in `public/_headers` and the target in
+  `public/_redirects`, which keeps the first address, `/resume.pdf`, working.
   Clear the author metadata first if Word filled in someone else's name (File → Info → Properties in Word).
 - Link-preview image: `npm run og` (needs Python + Pillow) regenerates `public/og.png`.
 
