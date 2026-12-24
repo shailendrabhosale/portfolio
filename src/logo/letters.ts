@@ -1,7 +1,7 @@
 /**
  * The name, drawn from the Kernel's own tiles: SHAILENDRA over BHOSALE. The first S is the Kernel itself,
  * and the B under it is what the Kernel turns into on hover, so the initials stand on top of each other.
- * A letter is a 3x3 grid (the I is one column). A tile is a shape, a square or one rounded corner,
+ * A letter is a 3x3 grid (the I is one column, the L two, or its empty corner would read as a space). A tile is a shape, a square or one rounded corner,
  * filled with a pattern: solid, lines or dots. No DOM here.
  */
 import { FILLS, SHAPES, path, type Fill, type Shape } from './shapes';
@@ -18,7 +18,7 @@ const FIRST: readonly [string, string][] = [
   ['H', 'i# .. i= / o# o#* o# / i: .. i#'],
   ['A', '7# o= 9# / i# o:* i# / i= .. i#'],
   ['I', 'o#* / i= / o#'],
-  ['L', 'i# .. .. / i: .. .. / 1# o=* o#'],
+  ['L', 'i# .. / i: .. / 1# o=*'],
   ['E', 'i# o# o# / i# o=* .. / i: o# o#'],
   ['N', 'i# o#* 9# / i= .. i# / i: .. i#'],
   ['D', 'i# o= 9# / i#* .. i: / i= o# 3#'],
@@ -31,7 +31,7 @@ const LAST: readonly [string, string][] = [
   ['O', '7# o# 9= / i: .. i#* / 1# o= 3#'],
   ['S', '7# o: 9# / 1= o#* 9# / 1# o= 3#'],
   ['A', '7# o= 9# / i# o#* i: / i# .. i='],
-  ['L', 'i# .. .. / i=* .. .. / 1# o# o:'],
+  ['L', 'i# .. / i=* .. / 1# o:'],
   ['E', 'i# o# o# / i# o=* .. / i= o# o#'],
 ];
 const SHAPE_OF: Record<string, Shape> = { o: 'sq', i: 'up', 7: 'tl', 9: 'tr', 3: 'br', 1: 'bl' };

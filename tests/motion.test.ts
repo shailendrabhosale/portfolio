@@ -204,6 +204,11 @@ describe('the name in tiles', () => {
       for (const c of cells) expect(Number(c.at[1]), char).toBeLessThan(cols);
     }
   });
+  it('is as wide as the style sheet says, so each line fills the screen', () => {
+    const width = (line: readonly { cols: number }[], first = 0) => line.reduce((w, l) => w + l.cols + 0.6, first) - 0.6;
+    expect(width(FIRST_NAME, 3.6), 'with the S').toBeCloseTo(32.4);
+    expect(width(LAST_NAME)).toBeCloseTo(23.6);
+  });
   it('only ever shows tiles that are on the sheet', () => {
     const ids = SHEET.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);

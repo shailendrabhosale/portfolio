@@ -4,26 +4,21 @@ import { FIRST_NAME, LAST_NAME, SHEET } from '../logo/letters';
 import Kernel from './Kernel.astro';
 interface Props { name: string }
 const { name } = Astro.props;
-/** Lines of the name. The first is two halves: side by side on a wide screen, stacked on a phone. */
-const lines = [[FIRST_NAME.slice(0, 4), FIRST_NAME.slice(4)], [LAST_NAME]];
+const lines = [FIRST_NAME, LAST_NAME]; // the S of the first one is the Kernel
 ---
 {/* The name in tiles. Plain markup, so the finished name shows without JavaScript; motion/headline.ts
     animates it. Screen readers get the text, never the tiles. */}
 <span class="sr-only">{name}</span>
 <span class="na" data-state="done" aria-hidden="true">
   <svg class="na-sheet" width="0" height="0"><defs>{SHEET.map((t) => <path id={`t-${t.id}`} d={t.d} />)}</defs></svg>
-  {lines.map((parts, line) => (
+  {lines.map((letters, line) => (
     <span class:list={['na-row', line > 0 && 'na-last']}>
-      {parts.map((letters, part) => (
-        <span class="na-half">
-          {line === 0 && part === 0 && <Kernel play="load" class="na-s" />}
-          {letters.map((l) => (
-            <span class="na-l" data-cols={l.cols}>
-              {l.cells.map((c) => (
-                <span class="na-c" data-at={c.at} data-t={`${c.shape}-${c.fill}`} data-core={c.core ? '' : undefined} data-hot={c.hot ? '' : undefined}>
-                  <span class="na-x"><svg viewBox="0 0 100 100"><use href={`#t-${c.shape}-${c.fill}`} /></svg></span>
-                </span>
-              ))}
+      {line === 0 && <Kernel play="load" class="na-s" />}
+      {letters.map((l) => (
+        <span class="na-l" data-cols={l.cols}>
+          {l.cells.map((c) => (
+            <span class="na-c" data-at={c.at} data-t={`${c.shape}-${c.fill}`} data-core={c.core ? '' : undefined} data-hot={c.hot ? '' : undefined}>
+              <span class="na-x"><svg viewBox="0 0 100 100"><use href={`#t-${c.shape}-${c.fill}`} /></svg></span>
             </span>
           ))}
         </span>

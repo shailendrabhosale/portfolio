@@ -1,24 +1,19 @@
-/* The name in tiles. --t is one tile. SHAILENDRA is 33.4 of them wide and BHOSALE 24.6; on a phone
-   the first line splits, SHAIL (15.4) over ENDRA (17.4). Every line fills the width, each at its own size.
+/* The name in tiles. --t is one tile. SHAILENDRA is 32.4 of them wide and BHOSALE 23.6.
+   On every screen each line stays whole and fills the width at its own size.
    Positions come from attributes, not style="", because the CSP blocks those. */
 .na { display: block; container-type: inline-size; }
 .na-sheet { position: absolute; }
 .na-row { --t: 2.6vw; display: flex; gap: calc(0.6 * var(--t)); }
-.na-half { display: flex; gap: calc(0.6 * var(--t)); }
 @supports (width: 1cqi) {
-  .na-row { --t: calc(100cqi / 33.4); }
-  .na-last { --t: calc(100cqi / 24.6); }
+  .na-row { --t: calc(100cqi / 32.4); }
+  .na-last { --t: calc(100cqi / 23.6); }
 }
 /* In a very low, wide window two full lines are too tall: BHOSALE takes the size of the first line. */
-@media (min-width: 66rem) and (min-aspect-ratio: 11 / 5) { .na-last { --t: calc(100cqi / 33.4); } }
-@container (max-width: 36rem) {
-  .na-row { --t: calc(100cqi / 17.4); flex-direction: column; gap: calc(0.6 * var(--t)); }
-  .na-half:first-child { --t: calc(100cqi / 15.4); }
-  .na-last, .na-last .na-half { --t: calc(100cqi / 24.6); }
-}
-.na-last { margin-top: calc(0.45 * var(--t)); }
+@media (min-width: 66rem) and (min-aspect-ratio: 11 / 5) { .na-last { --t: calc(100cqi / 32.4); } }
+.na-last { margin-top: calc(0.4 * var(--t)); }
 .na-l { position: relative; flex: none; width: calc(3 * var(--t)); height: calc(3 * var(--t)); }
 .na-l[data-cols='1'] { width: var(--t); }
+.na-l[data-cols='2'] { width: calc(2 * var(--t)); }
 .na-row .na-s { --k-size: calc(3 * var(--t)); }
 
 .na-c { position: absolute; top: 0; left: 0; width: var(--t); height: var(--t); clip-path: inset(3%); color: var(--ink); }

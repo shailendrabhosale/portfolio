@@ -81,10 +81,10 @@ const facts = [
   /* Wide: the facts and the counters stand beside the text. The name ends the screen, unless the
      screen is so tall that a hole would open above it: then the page goes on a little earlier. */
   @media (min-width: 66rem) {
-    .intro { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; min-height: min(var(--screen), 31rem + 23.6vw); /* free height: half above the text, half above the name */ padding-block: clamp(1.25rem, 50vh - 11.8vw - 14.25rem, 3.5rem) 1.25rem; }
+    .intro { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; min-height: min(var(--screen), 31rem + 24vw); /* free height: half above the text, half above the name */ padding-block: clamp(1.25rem, 50vh - 12vw - 14.25rem, 3.5rem) 1.25rem; }
     .top { display: grid; grid-template-columns: 1fr calc(26.1 * var(--machine-size)); gap: 3rem; /* 41 signs of the pixel font */ }
     .hud { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
-    @media (max-height: 45.99rem) { .hud { display: none; } .ctas { margin-top: 1.25rem; } } /* a low window keeps its room for the name */
+    @media (max-height: 45.99rem) { .hud { display: none; } .tagline { line-height: 1.28; } .ctas { margin-top: 1rem; } } /* a low window keeps its room for the name */
     /* A readout: name, dots, value */
     .facts div { display: grid; grid-template-columns: 11ch 1fr; padding-block: 0.05rem; }
     .facts dt { display: flex; gap: 0.5ch; margin-right: 0.75ch; text-transform: lowercase; }

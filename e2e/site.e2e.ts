@@ -135,9 +135,9 @@ test('switching modes with motion on ends in the right mode, even when rushed', 
   expect(problems).toEqual([]);
 });
 
-test('the name runs from edge to edge, on two rows or on three on a phone', async ({ page }) => {
+test('the name runs from edge to edge, one whole line each, on every screen', async ({ page }) => {
   await open(page, { motion: 'off' });
-  for (const [width, height, rows] of [[320, 640, 3], [390, 700, 3], [390, 844, 3], [820, 1180, 2], [1088, 760, 2], [1366, 660, 2], [1440, 900, 2], [1707, 850, 2], [1920, 950, 2]] as const) {
+  for (const [width, height] of [[320, 640], [390, 700], [390, 844], [820, 1180], [1088, 760], [1366, 660], [1440, 900], [1707, 850], [1920, 950]] as const) {
     await page.setViewportSize({ width, height });
     const at = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
@@ -150,7 +150,7 @@ test('the name runs from edge to edge, on two rows or on three on a phone', asyn
       return { sides: [...lines.values()].flatMap((l) => [l.left, page - l.right]), gap: box('.na').top - box('.top .side').bottom, above: box('.na').top - box('.ctas').bottom, below: innerHeight - box('.na').bottom, logo: box('.na').top - box('.brand').bottom };
     });
     const name = `${width}x${height}`;
-    expect(at.sides, name).toHaveLength(rows * 2);
+    expect(at.sides, name).toHaveLength(4);
     for (const side of at.sides) { expect(side, `${name}: every line reaches both edges`).toBeLessThan(18); expect(side, name).toBeGreaterThan(8); }
     expect(at.logo, name).toBeGreaterThan(200);
     expect(at.above, `${name}: no hole above the name`).toBeLessThan(width < 1056 ? 110 : 240);
