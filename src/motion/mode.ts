@@ -8,10 +8,8 @@ const EVENT = 'mode:change';
 
 export const isMode = (value: unknown): value is Mode => MODES.includes(value as Mode);
 
-/** A saved choice wins; a first visit follows the system. */
-export function resolveMode(stored: string | null, systemDark: boolean): Mode {
-  return isMode(stored) ? stored : systemDark ? 'dark' : 'light';
-}
+/** A saved choice wins; a first visit is dark. */
+export const resolveMode = (stored: string | null): Mode => (isMode(stored) ? stored : 'dark');
 
 export const onModeChange = (fn: () => void, signal: AbortSignal): void => {
   window.addEventListener(EVENT, fn, { signal });
@@ -34,12 +32,14 @@ function apply(mode: Mode): void {
 /**
  * Runs one page transition at a time. Overlapping ones crash the tab in Chrome, so a change made
  * during a transition joins it: the circle that is already growing shows the newest mode.
+ * A click never waits longer than `patience` for the browser to take its picture of the old page.
  */
-export function oneAtATime<T extends { finished: Promise<unknown> }>(start: (update: () => void) => T) {
+export function oneAtATime<T extends { finished: Promise<unknown> }>(start: (update: () => void) => T, patience = 300) {
   let latest = (): void => {};
   let running = false;
   let open = false; // the browser has taken its picture of the old page, so changes show at once
   const end = () => { running = false; };
+  const go = () => { open = true; latest(); };
   return (update: () => void, animated: boolean): T | null => {
     latest = update;
     if (running) {
@@ -51,8 +51,9 @@ export function oneAtATime<T extends { finished: Promise<unknown> }>(start: (upd
       return null;
     }
     open = false;
-    const transition = start(() => { open = true; latest(); });
+    const transition = start(go);
     running = true;
+    setTimeout(() => { if (running && !open) go(); }, patience);
     transition.finished.then(end, end);
     return transition;
   };
@@ -78,8 +79,7 @@ function applyFrom(mode: Mode, origin: Element | null, animated: boolean): void 
 }
 
 export function modeSwitch(animated: () => boolean): void {
-  const dark = matchMedia('(prefers-color-scheme: dark)');
-  apply(resolveMode(read(), dark.matches));
+  apply(resolveMode(read()));
 
   document.addEventListener('change', (e) => {
     const input = e.target;
@@ -87,7 +87,6 @@ export function modeSwitch(animated: () => boolean): void {
     try { localStorage.setItem(KEY, input.value); } catch { /* lasts for this page view */ }
     applyFrom(input.value, input.closest('label') ?? input, animated());
   });
-  dark.addEventListener('change', () => { if (!isMode(read())) applyFrom(resolveMode(null, dark.matches), null, false); });
   // The same site open in another tab switches along.
-  window.addEventListener('storage', (e) => { if (e.key === KEY) applyFrom(resolveMode(read(), dark.matches), null, false); });
+  window.addEventListener('storage', (e) => { if (e.key === KEY) applyFrom(resolveMode(read()), null, false); });
 }

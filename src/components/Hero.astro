@@ -87,7 +87,7 @@ const facts = [
     @media (max-height: 45.99rem) { .hud { display: none; } .tagline { line-height: 1.28; } .ctas { margin-top: 1rem; } } /* a low window keeps its room for the name */
     /* A readout: name, dots, value */
     .facts div { display: grid; grid-template-columns: 11ch 1fr; padding-block: 0.05rem; }
-    .facts dt { display: flex; gap: 0.5ch; margin-right: 0.75ch; text-transform: lowercase; }
+    .facts dt { align-self: start; display: flex; gap: 0.5ch; margin-right: 0.75ch; text-transform: lowercase; }
     .facts dt::after { content: ''; flex: 1; border-bottom: 2px dotted var(--line); margin-bottom: 0.45em; }
   }
 </style>

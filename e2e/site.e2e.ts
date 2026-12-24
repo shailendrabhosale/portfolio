@@ -47,12 +47,20 @@ test('the resume opens under its own name, from the page and from its first addr
   }
 });
 
-test('a first visit follows the system', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
+test('a first visit is dark, whatever the system says, and a choice stays', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await open(page);
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
-  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0a0a0c');
+  await page.locator('input[value=light]').evaluate((i: HTMLInputElement) => i.click());
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+});
+
+test('no line cuts the name off below', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.intro + .section')).toHaveCSS('border-top-width', '0px');
 });
 
 test('the switch works by keyboard and the choice is there before the next first paint', async ({ page }) => {

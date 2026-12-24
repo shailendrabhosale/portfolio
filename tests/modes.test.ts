@@ -52,8 +52,9 @@ describe.each(MODES)('%s mode', (name) => {
 });
 
 describe('mode choice', () => {
-  it('uses the same dark palette with and without JavaScript', () => {
-    for (const [k, v] of block(/:root:not\(\[data-mode\]\)/)) expect(modes['dark']!.get(k), k).toBe(v);
+  it('is dark on a first visit, whatever the system says, also without JavaScript', () => {
+    for (const dark of [true, false]) expect(firstPaint({ dark })['data-mode']).toBe('dark');
+    expect(css).toMatch(/:root:not\(\[data-mode\]\),\s*\[data-mode='dark'\]\s*\{/);
   });
   type Env = { mode?: string | null; motion?: string | null; seen?: string | null; dark?: boolean; reduced?: boolean; blocked?: boolean };
   const firstPaint = (env: Env): Record<string, string> => {
@@ -71,7 +72,7 @@ describe('mode choice', () => {
   };
   it('picks the same mode before first paint as after', () => {
     for (const mode of [null, '', 'junk', ...MODES]) {
-      for (const dark of [true, false]) expect(firstPaint({ mode, dark })['data-mode'], `${mode}/${dark}`).toBe(resolveMode(mode, dark));
+      for (const dark of [true, false]) expect(firstPaint({ mode, dark })['data-mode'], `${mode}/${dark}`).toBe(resolveMode(mode));
     }
   });
   it('plays the logo intro once per visit, and only with motion on', () => {
@@ -83,7 +84,7 @@ describe('mode choice', () => {
     }
   });
   it('survives blocked storage', () => {
-    expect(firstPaint({ blocked: true })['data-mode']).toBe('light');
+    expect(firstPaint({ blocked: true })['data-mode']).toBe('dark');
   });
 });
 
@@ -138,6 +139,22 @@ describe('oneAtATime', () => {
     await Promise.resolve();
     expect(t.set('light')).not.toBeNull();
     expect(t.start).toHaveBeenCalledTimes(2);
+  });
+
+  it('applies the newest change by itself when the browser is too slow to begin', () => {
+    vi.useFakeTimers();
+    const t = setup();
+    t.set('dark');
+    t.set('neon');
+    vi.advanceTimersByTime(299);
+    expect(t.seen).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(t.seen).toEqual(['neon']);
+    t.set('light');
+    expect(t.seen, 'and from then on at once').toEqual(['neon', 'light']);
+    t.begin();
+    expect(t.seen.at(-1)).toBe('light');
+    vi.useRealTimers();
   });
 
   it('a change without animation applies at once, and joins a transition that is about to begin', () => {
