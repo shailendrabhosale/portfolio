@@ -4,9 +4,7 @@
   var html = document.documentElement;
   var get = function (area, key) { try { return window[area].getItem(key); } catch (e) { return null; } };
   var mode = get('localStorage', 'mode');
-  if (!/^(light|dark|neon|terminal)$/.test(mode || '')) {
-    mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
+  if (!/^(light|dark|neon|terminal)$/.test(mode || '')) mode = 'dark';
   html.setAttribute('data-mode', mode);
 
   var motion = get('localStorage', 'motion');

@@ -50,6 +50,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 .wrap { width: min(100% - 2.5rem, var(--max)); margin-inline: auto; }
 .section { padding-block: clamp(3.5rem, 8vw, 6rem); border-top: 1px solid var(--line); }
+.intro + .section { border-top: 0; }
 
 .eyebrow {
   font: var(--machine-size)/1.3 var(--machine);

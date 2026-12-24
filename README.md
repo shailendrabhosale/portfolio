@@ -15,7 +15,7 @@ deployed to Cloudflare Pages from GitHub Actions.
 
 Light, dark, neon and terminal. Every palette is one block of tokens in `src/styles/modes.css`; edit the hex values there
 and the page, the logo, the switch's samples and the dot grid all follow. `tests/modes.test.ts` fails on text below 4.5:1.
-A first visit follows the system. A choice is saved in the browser, and `src/motion/first-paint.js` applies it before
+A first visit is dark, whatever the system says. A choice is saved in the browser, and `src/motion/first-paint.js` applies it before
 the first paint. It is a small blocking file, not an inline script, because the CSP allows no inline code.
 
 ## Logo
