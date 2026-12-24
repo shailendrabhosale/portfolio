@@ -1,0 +1,181 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { MODES, open, readThrough } from './open';
+
+for (const mode of MODES) {
+  test(`${mode}: no errors, no blocked files, no accessibility violations`, async ({ page }) => {
+    const problems = await open(page, { mode, motion: 'off' });
+    await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
+    const tags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+    const closed = await new AxeBuilder({ page }).withTags(tags).analyze();
+    expect(closed.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    await page.getByRole('button', { name: 'Color mode' }).click();
+    const opened = await new AxeBuilder({ page }).withTags(tags).analyze();
+    expect(opened.violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  test(`${mode}: fits narrow, middle and wide screens`, async ({ page }) => {
+    await open(page, { mode, motion: 'off' });
+    for (const width of [320, 360, 414, 600, 768, 1024, 1366]) {
+      await page.setViewportSize({ width, height: 800 });
+      const layout = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const items = [...document.querySelectorAll('.brand, header nav li')].map(box).filter((b) => b.width > 0);
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          clipped: items.some((b) => b.left < 0 || b.right > innerWidth + 0.5),
+          overlap: items.some((b, i) => i > 0 && b.left < items[i - 1]!.right - 0.5),
+          rows: Math.max(...items.map((b) => b.bottom)) - Math.min(...items.map((b) => b.top)),
+        };
+      });
+      expect(layout, `${width}px`).toMatchObject({ overflow: 0, clipped: false, overlap: false });
+      expect(layout.rows, `header stays on one row at ${width}px`).toBeLessThan(64);
+    }
+  });
+}
+
+test('the resume opens under its own name, from the page and from its first address', async ({ page, request }) => {
+  await open(page, { motion: 'off' });
+  const link = page.getByRole('link', { name: 'Download resume' });
+  await expect(link).toHaveAttribute('href', '/Shailendra_Bhosale.pdf');
+  for (const path of ['/Shailendra_Bhosale.pdf', '/resume.pdf']) {
+    const answer = await request.get(path);
+    expect(answer.url()).toMatch(/\/Shailendra_Bhosale\.pdf$/);
+    expect(answer.headers()['content-type']).toBe('application/pdf');
+    expect((await answer.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  }
+});
+
+test('a first visit follows the system', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open(page);
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
+});
+
+test('the switch works by keyboard and the choice is there before the next first paint', async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver((_, o) => {
+      if (!document.body) return;
+      (window as unknown as { early?: string }).early = document.documentElement.dataset['mode'] ?? 'none';
+      o.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, { motion: 'off' });
+  const button = page.getByRole('button', { name: 'Color mode' });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const panel = page.locator('#modes');
+  await expect(panel).toBeVisible();
+  await page.getByRole('radio', { name: /^light/ }).focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'neon');
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'neon');
+  expect(await page.evaluate(() => (window as unknown as { early?: string }).early)).toBe('neon');
+});
+
+test('with motion on: the logo builds once per visit and everything reveals', async ({ page }) => {
+  const problems = await open(page, { motion: 'on' });
+  const logo = page.locator('.brand .kernel');
+  await expect(logo).toHaveAttribute('data-state', 'building');
+  await expect(page.locator('h1 [aria-hidden]'), 'the name stays readable while the logo builds').toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shailendra Bhosale');
+  await expect(logo).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
+  await expect(logo.locator('.k-lane')).toHaveCount(0);
+
+  await readThrough(page);
+  await expect(page.locator('.m-wait')).toHaveCount(0);
+  const big = page.locator('#contact .kernel');
+  await big.scrollIntoViewIfNeeded();
+  await expect(big).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
+  expect((await big.boundingBox())!.width).toBeGreaterThan(130);
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'on');
+  await expect(logo).toHaveAttribute('data-state', 'done', { timeout: 500 });
+  expect(problems).toEqual([]);
+});
+
+test('jumping to the end leaves nothing hidden on the way', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  await expect(page.locator('.m-wait')).not.toHaveCount(0);
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect(page.locator('.m-wait')).toHaveCount(0);
+});
+
+test('switching modes one by one with motion on', async ({ page }) => {
+  const problems = await open(page, { motion: 'on' });
+  await page.getByRole('button', { name: 'Color mode' }).click();
+  for (const mode of [...MODES, 'light'] as const) {
+    await page.locator(`input[value=${mode}]`).evaluate((i: HTMLInputElement) => i.click());
+    await expect(page.locator('html')).toHaveAttribute('data-mode', mode);
+    await page.waitForTimeout(900);
+  }
+  expect(problems).toEqual([]);
+});
+
+test('switching modes with motion on ends in the right mode, even when rushed', async ({ page }) => {
+  const problems = await open(page, { motion: 'on' });
+  await page.getByRole('button', { name: 'Color mode' }).click();
+  for (const mode of [...MODES, 'neon'] as const) await page.locator(`input[value=${mode}]`).evaluate((i: HTMLInputElement) => i.click());
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'neon');
+  await page.waitForTimeout(900);
+  await expect(page.locator('input[value=neon]')).toBeChecked();
+  expect(problems).toEqual([]);
+});
+
+test('S turns into B on hover', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'no hover on touch screens');
+  await open(page, { motion: 'off' });
+  await page.locator('.brand').hover();
+  await expect(page.locator('.brand [data-id="00"] .k-b')).toHaveCSS('transform', /none|matrix\(1, 0, 0, 1, 0, 0\)/);
+});
+
+test('the message simulation stores one row for two attempts', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  await page.getByRole('button', { name: 'Send, but lose the reply' }).click();
+  await expect(page.getByRole('log')).toContainText('Sent twice, stored once', { timeout: 20_000 });
+  await expect(page.locator('[data-flow-stat=attempts]')).toHaveText('2');
+  await expect(page.locator('[data-flow-stat=rows]')).toHaveText('1');
+});
+
+test('reduced motion: nothing waits, builds or moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+  await expect(page.locator('.m-wait, .k-lane, [data-state=building]')).toHaveCount(0);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('the motion switch turns everything off and is remembered', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  await page.locator('footer').getByRole('button', { name: 'Motion effects' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+  await expect(page.locator('.m-wait, .k-lane, [data-state=building]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+});
+
+test('the dot grid draws', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'WebGL is only guaranteed in the Chromium test browser');
+  await open(page, { motion: 'on' });
+  await expect(page.locator('canvas.backdrop')).toHaveCount(1);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the whole page is there and offers no dead controls', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shailendra Bhosale');
+    for (const id of ['work', 'experience', 'skills', 'about', 'contact']) await expect(page.locator(`#${id} h2`)).toBeVisible();
+    await expect(page.locator('.brand .k-s').first()).toBeVisible();
+    await expect(page.getByRole('button')).toHaveCount(0);
+  });
+});

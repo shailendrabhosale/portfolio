@@ -2,6 +2,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { parseRedirects } from './serve-dist.mjs';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 const errors = [];
@@ -28,7 +29,10 @@ for (const f of html) {
   for (const p of ['og:title', 'og:description', 'og:image', 'og:url']) {
     if (!new RegExp(`property="${p}" content="[^"]+"`).test(s)) fail(`${name}: missing ${p}`);
   }
-  if (/<script(?![^>]*type="application\/ld\+json")/.test(s)) fail(`${name}: executable <script> found (CSP forbids it)`);
+  for (const [, attrs, body] of s.matchAll(/<script([^>]*)>(.*?)<\/script>/gs)) {
+    if (attrs.includes('application/ld+json')) continue;
+    if (body.trim() || !/ src="\/_astro\/[^"]+"/.test(attrs)) fail(`${name}: inline or third-party script found (CSP script-src 'self')`);
+  }
   if (/<style[\s>]/.test(s) || / style="/.test(s)) fail(`${name}: inline style found (CSP style-src 'self')`);
   if (/TODO|lorem ipsum|undefined|\[object Object\]/i.test(s.replace(/<script type="application\/ld\+json">.*?<\/script>/s, '')))
     fail(`${name}: placeholder or broken text`);
@@ -52,22 +56,32 @@ for (const f of html) {
   if ((s.match(/<h1[\s>]/g) ?? []).length !== 1) fail(`${name}: must have exactly one <h1>`);
 }
 
+// The animation shorthand cannot carry a timeline: browsers drop the whole declaration.
+for (const f of files.filter((p) => extname(p) === '.css')) {
+  if (/animation:[^;}]*\b(scroll|view)\(/.test(readFileSync(f, 'utf8'))) fail(`${rel(f)}: scroll timeline inside the animation shorthand`);
+}
+
 // Budgets (gzip): keep the page light enough for slow mobile networks.
 const sizeOf = (ext) => files.filter((f) => extname(f) === ext).reduce((n, f) => n + gzipSync(readFileSync(f)).length, 0);
-const budget = { '.js': 0, '.css': 12_000, '.html': 30_000 };
+const budget = { '.js': 12_000, '.css': 12_000, '.html': 30_000 };
 const report = {};
 for (const [ext, max] of Object.entries(budget)) {
   const n = sizeOf(ext);
   report[ext] = `${(n / 1024).toFixed(1)} KB`;
   if (n > max) fail(`${ext} total ${n} B gzip exceeds budget ${max} B`);
 }
-for (const must of ['index.html', '404.html', 'robots.txt', 'sitemap-index.xml', '_headers', 'og.png', 'favicon.svg']) {
+for (const must of ['index.html', '404.html', 'robots.txt', 'sitemap-index.xml', '_headers', '_redirects', 'og.png', 'favicon.svg']) {
   if (!existsSync(join(dist, must))) fail(`missing ${must}`);
 }
 
-// A résumé in dist/ that the page never links to means the link logic broke.
-if (existsSync(join(dist, 'resume.pdf')) && !readFileSync(join(dist, 'index.html'), 'utf8').includes('href="/resume.pdf"')) {
-  fail('resume.pdf is in dist/ but index.html does not link to it');
+// A PDF in dist/ that the page never links to means the resume link broke.
+for (const f of files.filter((p) => extname(p) === '.pdf')) {
+  if (!readFileSync(join(dist, 'index.html'), 'utf8').includes(`href="${rel(f)}"`)) fail(`${rel(f)} is in dist/ but index.html does not link to it`);
+}
+if (existsSync(join(dist, '_redirects'))) {
+  for (const { from, to } of parseRedirects(readFileSync(join(dist, '_redirects'), 'utf8'))) {
+    if (!existsSync(join(dist, to))) fail(`_redirects: ${from} leads to ${to}, which does not exist`);
+  }
 }
 
 if (errors.length) {

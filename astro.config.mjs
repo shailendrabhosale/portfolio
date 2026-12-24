@@ -17,5 +17,7 @@ export default defineConfig({
     format: 'directory',
   },
   compressHTML: true,
+  // Never inline small scripts either: script-src stays 'self' with no hashes to maintain.
+  vite: { build: { assetsInlineLimit: 0 } },
   prefetch: false,
 });

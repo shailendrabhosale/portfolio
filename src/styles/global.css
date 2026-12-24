@@ -1,37 +1,8 @@
-/* Design tokens. Light by default, dark via the OS setting (no JS, no flash). */
+/* Palettes live in modes.css. */
 :root {
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --surface-2: #f2f0ea;
-  --ink: #16181d;
-  --ink-2: #464b55;
-  --ink-3: #5e6573;      /* ≥5:1 on every light surface */
-  --line: #e3e0d8;
-  --accent: #0b6b4f;      /* 6.7:1 on --bg */
-  --accent-ink: #ffffff;
-  --accent-soft: #e2f1ea;
-  --warn: #8a5300;
   --mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --radius: 10px;
   --max: 68rem;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1013;
-    --surface: #15181d;
-    --surface-2: #1b1f25;
-    --ink: #eceef1;
-    --ink-2: #b8bec8;
-    --ink-3: #9098a4;
-    --line: #2a2f37;
-    --accent: #4fd1a1;
-    --accent-ink: #08110d;
-    --accent-soft: #12261f;
-    --warn: #f2b45a;
-  }
 }
 
 *,
@@ -45,7 +16,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 1rem/1.65 var(--sans);
+  font: 400 1rem/1.65 var(--body-font);
   text-rendering: optimizeLegibility;
 }
 
@@ -74,7 +45,7 @@ a:hover { text-decoration-thickness: 2px; }
   font: 500 0.8rem/1 var(--mono);
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: min(var(--radius), 6px);
   background: var(--surface-2);
   color: var(--ink-2);
 }
@@ -85,7 +56,7 @@ a:hover { text-decoration-thickness: 2px; }
   gap: 0.5rem;
   min-height: 44px;
   padding: 0.6rem 1.05rem;
-  border-radius: 8px;
+  border-radius: min(var(--radius), 8px);
   font-weight: 600;
   text-decoration: none;
   border: 1px solid var(--line);
@@ -93,8 +64,8 @@ a:hover { text-decoration-thickness: 2px; }
   background: var(--surface);
 }
 .btn:hover { border-color: var(--ink-3); }
-.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn-primary:hover { filter: brightness(1.08); border-color: var(--accent); }
+.btn-primary { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
+.btn-primary:hover { filter: brightness(1.08); border-color: var(--hot); }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -102,6 +73,6 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .skip {
   position: absolute; left: 1rem; top: -4rem; z-index: 50;
-  background: var(--accent); color: var(--accent-ink); padding: 0.6rem 1rem; border-radius: 6px;
+  background: var(--hot); color: var(--hot-ink); padding: 0.6rem 1rem; border-radius: 6px;
 }
 .skip:focus { top: 1rem; }

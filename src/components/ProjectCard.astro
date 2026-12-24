@@ -1,11 +1,12 @@
 ---
 import type { Project } from '../data/projects';
+import ProjectMark from './ProjectMark.astro';
 import StatusBadge from './StatusBadge.astro';
 interface Props { project: Project }
 const { project: p } = Astro.props;
 ---
-<article class="card" aria-labelledby={`p-${p.slug}`}>
-  <StatusBadge status={p.status} note={p.statusNote} />
+<article class="card" data-spot aria-labelledby={`p-${p.slug}`}>
+  <div class="top"><StatusBadge status={p.status} note={p.statusNote} /><ProjectMark slug={p.slug} /></div>
   <h3 id={`p-${p.slug}`}>{p.name}</h3>
   <p class="summary">{p.summary}</p>
   <ul class="ticks">{p.shipped.map((s) => <li>{s}</li>)}</ul>
@@ -24,6 +25,7 @@ const { project: p } = Astro.props;
 <style>
   .card { display: flex; flex-direction: column; gap: 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: clamp(1.25rem, 3vw, 1.75rem); }
   h3 { font-size: 1.35rem; }
+  .top { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
   .summary { color: var(--ink-2); }
   .ticks { list-style: none; display: grid; gap: 0.45rem; font-size: 0.95rem; }
   .ticks li { padding-left: 1.4rem; position: relative; color: var(--ink-2); }

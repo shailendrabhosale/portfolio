@@ -13,7 +13,7 @@ export interface Profile {
   email: string | null;
   /** Full https URL to LinkedIn profile. null = hide. */
   linkedin: string | null;
-  /** Path under /public (e.g. "/resume.pdf"). Rendered only if the file exists at build time. */
+  /** Path under /public (e.g. "/Shailendra_Bhosale.pdf"). Rendered only if the file exists at build time. */
   resumePath: string;
   availability: readonly string[];
   education: { degree: string; school: string | null; year: string };
@@ -31,7 +31,7 @@ export const profile: Profile = {
   githubUser: 'shailendrabhosale',
   email: 'shailendraraje2003@gmail.com',
   linkedin: 'https://www.linkedin.com/in/shailendrabhosale',
-  resumePath: '/resume.pdf',
+  resumePath: '/Shailendra_Bhosale.pdf',
   availability: ['Open to SDE-1 / backend roles', 'Immediate joiner', 'Open to relocate anywhere'],
   education: {
     degree: 'B.E. Computer Engineering',

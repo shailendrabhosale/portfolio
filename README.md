@@ -1,14 +1,48 @@
 # Portfolio · Shailendra Bhosale
 
-Static portfolio for backend / SDE-1 roles. Astro 7, zero client JavaScript, strict CSP,
+Static portfolio for backend / SDE-1 roles. Astro 7, a motion layer under 12 KB gzip, strict CSP,
 deployed to Cloudflare Pages from GitHub Actions.
 
 | Check | Where |
 |---|---|
 | Types (`astro check`) | CI + deploy |
 | Content rules (Vitest: one featured project, https only, no placeholders) | `tests/data.test.ts` |
-| Output rules (meta/OG/canonical, no inline script or style, anchors resolve, one `<h1>`, size budgets) | `scripts/check-dist.mjs`, runs after every build |
+| Output rules (meta/OG/canonical, no inline or third-party script, no inline style, anchors resolve, one `<h1>`, size budgets) | `scripts/check-dist.mjs`, runs after every build |
+| Browsers: Chrome, Firefox, Safari, Android and iPhone sizes, four modes, axe, no-JS, under the real CSP | `e2e/`, CI; screenshots are saved on each run |
 | Lighthouse: performance ≥ 0.95, accessibility and SEO = 1.00 | `lighthouserc.json`, CI |
+
+## Color modes
+
+Light, dark, neon and terminal. Every palette is one block of tokens in `src/styles/modes.css`; edit the hex values there
+and the page, the logo, the switch's samples and the dot grid all follow. `tests/modes.test.ts` fails on text below 4.5:1.
+A first visit follows the system. A choice is saved in the browser, and `src/motion/first-paint.js` applies it before
+the first paint. It is a small blocking file, not an inline script, because the CSP allows no inline code.
+
+## Logo
+
+The Kernel S is drawn from code in `src/logo/tiles.ts`.
+It plays once per visit in the header, once in the contact section, and slides from S to B on hover. Timing: `T` in
+`src/motion/logo.ts`. Project marks are four of its tiles, chosen by the slug. `node scripts/make-favicon.mjs` redraws the favicon.
+
+## Motion
+
+`src/motion/` is an optional layer: the page is complete without it. `main.ts` starts everything and one
+`AbortController` stops it. The visitor's toggle (mode panel and footer) wins over the OS reduced-motion setting.
+
+| Effect | File |
+|---|---|
+| Dot grid that reacts to pointer, clicks, scrolling and the diagram | `backdrop.ts`, `grid-sim.ts` |
+| Name decode, on hover only | `decode.ts` |
+| Blocks rising in on first view | `reveal.ts` |
+| Light on cards, magnetic buttons (mouse only) | `pointer.ts` |
+| ChatConnect "send a message" simulation | `flow-model.ts`, `flow.ts` |
+| Scroll progress and experience timeline (CSS only) | `src/styles/motion.css` |
+
+On a first visit the logo builds (3.7 s), then light runs out from it across the grid (1.2 s). Later visits get only the light.
+Text is readable from the first paint, and nothing else plays by itself.
+
+Rules: no inline `<style>`, `style=""` in markup, or third-party script, because the CSP blocks them silently.
+Setting `element.style` from a script is fine. Sources and licence: `src/motion/NOTICE.md`.
 
 ## Edit content
 
@@ -17,7 +51,9 @@ Everything personal lives in three files; components never hold content.
 - `src/data/site.ts`: name, links, email, LinkedIn, education. A `null` field is hidden, never shown as a placeholder.
 - `src/data/projects.ts`: projects. Rule: `shipped` holds only what is built and tested; plans go in `next`.
 - `src/data/skills.ts`: skill groups.
-- Résumé: `public/resume.pdf`. Replace the file to update it; the Résumé links appear only when it exists.
+- Resume: `public/Shailendra_Bhosale.pdf`. Replace the file to update it; the Resume links appear only when it exists.
+  To rename it, change `resumePath` in `src/data/site.ts`, its rule in `public/_headers` and the target in
+  `public/_redirects`, which keeps the first address, `/resume.pdf`, working.
   Clear the author metadata first if Word filled in someone else's name (File → Info → Properties in Word).
 - Link-preview image: `npm run og` (needs Python + Pillow) regenerates `public/og.png`.
 
