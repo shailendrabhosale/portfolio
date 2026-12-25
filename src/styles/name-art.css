@@ -24,19 +24,17 @@
 .na-c[data-at$='2'] { left: calc(2 * var(--t)); }
 .na-x, .na-x svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .na-x svg { fill: currentColor; overflow: visible; }
+/* A corner turns around its inner corner, so lines flow around the bend. */
+.na-c[data-t*='tl-'] .na-x { transform-origin: 97% 97%; }
+.na-c[data-t*='tr-'] .na-x { transform-origin: 3% 97%; }
+.na-c[data-t*='br-'] .na-x { transform-origin: 3% 3%; }
+.na-c[data-t*='bl-'] .na-x { transform-origin: 97% 3%; }
 
 /* First visit: the name is there from the first paint, unlit, until the light reaches each tile.
    If the script never comes, it lights up by itself after four seconds. */
 .na[data-state='unlit'] .na-c:not([data-lit]) .na-x { color: var(--line); }
-.na .kernel[data-state='building'] .k-s { visibility: visible; }
-.na .kernel[data-state='building'] .k-s .k-i { fill: var(--line); }
-html[data-intro] .na .kernel[data-play] :is(.k-s, .k-b) { animation: none; }
-html[data-intro] .na .k-s .k-i { animation: na-unlit 4s steps(1) backwards; }
+.na .kernel[data-state='building'] .na-x { color: var(--line); }
 html[data-intro] .na .na-x { animation: na-unlit 4s steps(1) backwards; }
-@keyframes na-unlit { from { color: var(--line); fill: var(--line); } }
-
-/* In the name the S stays an S: hovering it sends the light instead. */
-.na .kernel:hover .k-s:has(+ .k-b) { transform: none; }
-.na .kernel:hover .k-b { transform: translateX(-106%); }
+@keyframes na-unlit { from { color: var(--line); } }
 
 html[data-mode='neon'] .na-row { filter: drop-shadow(0 0 calc(0.45 * var(--t)) color-mix(in srgb, var(--hot) 45%, transparent)); }

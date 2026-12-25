@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import { MODES, oneAtATime, resolveMode } from '../src/motion/mode';
 import { resolveMotion } from '../src/motion/preference';
-import { bezier } from '../src/motion/logo';
+import { bezier } from '../src/motion/glide';
 import { projects } from '../src/data/projects';
 import { TILES, flat, lanes, projectMark } from '../src/logo/tiles';
 

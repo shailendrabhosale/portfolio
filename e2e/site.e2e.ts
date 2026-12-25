@@ -257,6 +257,15 @@ test('pointing at the name slides new tiles in and cleans up after itself', asyn
   expect(problems).toEqual([]);
 });
 
+test('the first S moves like every other letter, on every visit', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
+  const problems = await open(page, { motion: 'on' });
+  const s = page.locator('h1 .kernel');
+  await expect(s.locator('.na-c[data-at="01"]'), 'its stripes turn into dots').toHaveAttribute('data-t', 'sq-dots', { timeout: 15_000 });
+  await expect(s.locator('.k-core'), 'its square stays').toHaveCount(1);
+  expect(problems).toEqual([]);
+});
+
 test('S turns into B on hover', async ({ page, isMobile }) => {
   test.skip(isMobile, 'no hover on touch screens');
   await open(page, { motion: 'off' });

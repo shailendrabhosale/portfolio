@@ -3,7 +3,8 @@ import { pace, struggling } from '../src/motion/pace';
 import { GridSim, STRIDE, WAVE_SECONDS, lattice } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
-import { direction, nextTile } from '../src/motion/headline';
+import { nextTile, through } from '../src/motion/headline';
+import { glide } from '../src/motion/glide';
 import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
 import { current } from '../src/motion/backdrop';
 import { parseHex } from '../src/motion/hex';
@@ -209,20 +210,29 @@ describe('helpers', () => {
 
 describe('the name in tiles', () => {
   const LETTERS = [...FIRST_NAME, ...LAST_NAME];
-  it('spells the name after its S', () => {
-    expect(FIRST_NAME.map((l) => l.char).join('')).toBe('HAILENDRA');
+  it('spells the name', () => {
+    expect(FIRST_NAME.map((l) => l.char).join('')).toBe('SHAILENDRA');
     expect(LAST_NAME.map((l) => l.char).join('')).toBe('BHOSALE');
   });
-  it('gives every letter one light, tiles inside its grid and no tile twice', () => {
+  it('keeps tiles inside their grid, none twice, and only the initials hot', () => {
     for (const { char, cols, cells } of LETTERS) {
-      expect(cells.filter((c) => c.core), char).toHaveLength(1);
       expect(new Set(cells.map((c) => c.at)).size, char).toBe(cells.length);
       for (const c of cells) expect(Number(c.at[1]), char).toBeLessThan(cols);
     }
+    expect([FIRST_NAME, LAST_NAME].map((n) => n.filter((l) => l.cells.some((c) => c.hot)).map((l) => l.char).join(''))).toEqual(['S', 'B']);
+  });
+  it('writes every letter in one go: the light always comes from a tile it has just crossed', () => {
+    for (const { char, steps, cells } of LETTERS) {
+      for (const c of cells.filter((x) => x.step > 0)) {
+        const from = cells.filter((o) => o.step === c.step - 1 && Math.abs(Number(o.at[0]) - Number(c.at[0])) + Math.abs(Number(o.at[1]) - Number(c.at[1])) === 1);
+        expect(from.length, `${char} ${c.at}`).toBeGreaterThan(0);
+      }
+      expect(Math.max(...cells.map((c) => c.step)) + 1, char).toBe(steps);
+    }
   });
   it('is as wide as the style sheet says, so each line fills the screen', () => {
-    const width = (line: readonly { cols: number }[], first = 0) => line.reduce((w, l) => w + l.cols + 0.6, first) - 0.6;
-    expect(width(FIRST_NAME, 3.6), 'with the S').toBeCloseTo(32.4);
+    const width = (line: readonly { cols: number }[]) => line.reduce((w, l) => w + l.cols + 0.6, 0) - 0.6;
+    expect(width(FIRST_NAME)).toBeCloseTo(32.4);
     expect(width(LAST_NAME)).toBeCloseTo(23.6);
   });
   it('only ever shows tiles that are on the sheet', () => {
@@ -233,20 +243,29 @@ describe('the name in tiles', () => {
       for (let i = 0; i < 3; i++) { expect(ids).toContain(tile); tile = nextTile(tile); }
     }
   });
-  it('keeps every letter a logo: solid tiles hold it, at most one tile is dotted', () => {
-    for (const { char, cells } of LETTERS) {
-      const count = (fill: string) => cells.filter((c) => c.fill === fill).length;
-      expect(count('dots'), char).toBeLessThanOrEqual(1);
-      expect(count('solid'), char).toBeGreaterThan(0);
-      expect(count('lines'), char).toBeGreaterThan(0);
+  it('balances every letter: solid tiles hold it, patterns stand on both sides', () => {
+    for (const { char, cols, cells } of LETTERS) {
+      expect(cells.some((c) => c.fill === 'solid'), char).toBe(true);
+      expect(cells.filter((c) => c.fill === 'dots').length, char).toBeLessThanOrEqual(2);
+      expect(cells.some((c) => c.fill !== 'solid' && c.at.endsWith('0')), `${char}, left`).toBe(!'DB'.includes(char)); // their stem is the solid side
+      if (cols === 3) expect(cells.some((c) => c.fill !== 'solid' && !c.at.endsWith('0')), `${char}, right`).toBe(true);
     }
-    // The S of the second line is the Kernel, tile for tile.
-    expect(LAST_NAME.find((l) => l.char === 'S')?.cells.map((c) => c.shape)).toEqual(['tl', 'sq', 'tr', 'bl', 'sq', 'tr', 'bl', 'sq', 'br']);
   });
-  it('keeps solid tiles, swaps patterns and slides along the lines', () => {
+  it('swaps patterns, keeps solid tiles and flows along the stroke', () => {
     expect(nextTile('tl-solid')).toBe('tl-solid');
     expect(nextTile(nextTile('up-lines'))).toBe('up-lines');
-    expect(direction('up-dots', 1)).toEqual([0, 1]);
-    expect(direction('sq-lines', 2)).toEqual([-1, 0]);
+    expect(through('r', -1)).toBe('translate(-106%, 0%)');
+    expect(through('c', -1)).toBe('rotate(-92deg)');
+    expect(through('a', 1)).toBe('rotate(-92deg)');
+    const h = LAST_NAME[1]!.cells.filter((c) => c.fill !== 'solid').sort((a, b) => a.step - b.step);
+    expect(h.map((c) => c.at + c.way).join(' '), 'one ribbon runs through the H').toBe('00d 10a 11r 12c 22d');
+  });
+  it('gives every tile its slice of one glide, without a gap', () => {
+    const slice = glide(3, 900, [0.4, 0, 0.3, 1]);
+    const parts = [0, 1, 2].map((i) => slice(i, 1));
+    expect(parts[0]!.delay).toBe(0);
+    expect(parts[2]!.delay + parts[2]!.duration).toBeCloseTo(900);
+    for (const p of parts) { expect(p.steps[0]).toBeLessThan(0.2); expect(p.steps.at(-1)).toBeCloseTo(1); }
+    for (const i of [1, 2]) expect(Math.abs(parts[i]!.delay - (parts[i - 1]!.delay + parts[i - 1]!.duration))).toBeLessThan(33);
   });
 });

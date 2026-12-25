@@ -1,4 +1,5 @@
-import { ARMS, CENTRE, GAP, ROUND, lanes, range, round2, type TileId } from '../logo/tiles';
+import { ARMS, CENTRE, GAP, ROUND, lanes, round2, type TileId } from '../logo/tiles';
+import { glide } from './glide';
 import { pulseFrom, waveFrom } from './pulse';
 
 /** Timing from the "Kernel logo motion" design, in milliseconds. Every duration lives here. */
@@ -12,15 +13,6 @@ const T = {
   stagger: 0.6,                                // how far the inner lane trails the outer one, in tiles
 };
 const SLIDE_AT = T.grow - T.overlap;
-
-export function bezier([x1, y1, x2, y2]: readonly [number, number, number, number]): (x: number) => number {
-  const f = (a: number, b: number, t: number) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  return (x) => {
-    let lo = 0, hi = 1;
-    for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (f(x1, x2, m) < x) lo = m; else hi = m; }
-    return f(y1, y2, (lo + hi) / 2);
-  };
-}
 
 const svg = (d: string, cls: string) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="${cls}" d="${d}"/></svg>`;
 
@@ -43,13 +35,10 @@ function build(root: HTMLElement) {
     { transform: 'scale(1)', borderRadius: '0%', offset: 1 },
   ], 0, T.grow);
 
-  // One velocity curve per arm. Every lane reads its own slice of it, so nothing stops at a tile edge.
+  // One velocity curve per arm; every lane reads its own slice of it.
   const length = (id: TileId) => (ROUND[id] ? 1.15 : 1);
-  const frames = Math.ceil(T.slide / 16);
-  const ease = bezier(T.curve);
   for (const arm of ARMS) {
-    const total = arm.reduce((n, id) => n + length(id), 0) + T.stagger;
-    const travelled = range(frames + 1, (i) => ease(i / frames) * total);
+    const slice = glide(arm.reduce((n, id) => n + length(id), 0) + T.stagger, T.slide, T.curve);
     let start = 0;
     for (const id of arm) {
       const cell = root.querySelector(`[data-id="${id}"]`);
@@ -64,17 +53,12 @@ function build(root: HTMLElement) {
         node.style.transformOrigin = origin;
         node.innerHTML = svg(lane.d, 'k-i') + svg(lane.d, 'k-hot');
         cell?.append(node);
-        const from = start + (1 - lane.u) * T.stagger;
-        const progress = (i: number) => Math.min(1, Math.max(0, ((travelled[i] ?? total) - from) / length(id)));
-        let a = 0, b = frames;
-        while (a < frames && progress(a + 1) <= 0) a++;
-        while (b > a + 1 && progress(b - 1) >= 1) b--;
-        const steps = range(b - a + 1, (i) => progress(a + i));
-        const time = (i: number) => SLIDE_AT + (i / frames) * T.slide;
-        add(node, [{ visibility: 'hidden' }, { visibility: 'visible' }], time(a), 1);
-        add(node, steps.map((p) => ({ transform: move(p) })), time(a), time(b) - time(a));
+        const { delay, duration, steps } = slice(start + (1 - lane.u) * T.stagger, length(id));
+        const at = SLIDE_AT + delay;
+        add(node, [{ visibility: 'hidden' }, { visibility: 'visible' }], at, 1);
+        add(node, steps.map((p) => ({ transform: move(p) })), at, duration);
         // Leaves the square hot and cools to ink on the way.
-        add(node.lastElementChild, steps.map((p) => ({ opacity: round2(1 - p ** 1.6) })), time(a), time(b) - time(a));
+        add(node.lastElementChild, steps.map((p) => ({ opacity: round2(1 - p ** 1.6) })), at, duration);
       }
       start += length(id);
     }
