@@ -233,6 +233,16 @@ describe('the name in tiles', () => {
       for (let i = 0; i < 3; i++) { expect(ids).toContain(tile); tile = nextTile(tile); }
     }
   });
+  it('keeps every letter a logo: solid tiles hold it, at most one tile is dotted', () => {
+    for (const { char, cells } of LETTERS) {
+      const count = (fill: string) => cells.filter((c) => c.fill === fill).length;
+      expect(count('dots'), char).toBeLessThanOrEqual(1);
+      expect(count('solid'), char).toBeGreaterThan(0);
+      expect(count('lines'), char).toBeGreaterThan(0);
+    }
+    // The S of the second line is the Kernel, tile for tile.
+    expect(LAST_NAME.find((l) => l.char === 'S')?.cells.map((c) => c.shape)).toEqual(['tl', 'sq', 'tr', 'bl', 'sq', 'tr', 'bl', 'sq', 'br']);
+  });
   it('keeps solid tiles, swaps patterns and slides along the lines', () => {
     expect(nextTile('tl-solid')).toBe('tl-solid');
     expect(nextTile(nextTile('up-lines'))).toBe('up-lines');

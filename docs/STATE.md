@@ -2,7 +2,7 @@
 
 The handoff between sessions, laptop and cloud. Overwrite it, don't append: history lives in git.
 
-- **Updated:** 2026-12-24
+- **Updated:** 2026-12-25
 - **Works now:** the site is live at shailu.is-a.dev. Everything on `main` is deployed: the name as animated tiles from edge to edge, messages that race over the background's dots and route around the text and the visitor's blocks, a slow current of light in the dot grid, a pixel font and commands for the small print, four color modes, the Kernel logo.
 - **In progress:** nothing.
 - **Next:** swap in the updated resume, `public/Shailendra_Bhosale.pdf`. Then `npm run verify`.
@@ -12,6 +12,8 @@ The handoff between sessions, laptop and cloud. Overwrite it, don't append: hist
 ## Decisions
 | Date | Decision | Why | What it costs |
 |---|---|---|---|
+| 2026-12-25 | Every letter of the name follows the Kernel's rules: lines run around its bends, solids hold it, at most one dotted tile | The N read as an n, the E as a block, and stripes stopped at random | Two more tile shapes, the halves of a square, for the N |
+| 2026-12-25 | The favicon opens the two mouths of the S by 18% of a tile; nothing else changes | In a tab they closed up and the S read as a block | Two of its nine tiles differ from the logo |
 | 2026-12-24 | The resume keeps its own file name; `/resume.pdf` redirects to it | Recruiters download a file with a name on it | One rule in `_redirects` to keep in step |
 | 2026-12-24 | The headline is SHAILENDRA over BHOSALE drawn from the Kernel's tiles, readable (unlit) from the first paint | One visual system; nobody waits for an animation to read the name | About 0.5 KB of JS and 1.4 KB of HTML |
 | 2026-12-24 | Square corners, hairlines and plain words instead of boxes, chips and labels above every heading | The tiles are the one loud thing; the rest stays quiet | The status card became a short list of facts |
