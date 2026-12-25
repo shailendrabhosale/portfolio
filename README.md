@@ -41,8 +41,9 @@ tiles for H and N. Timing: `T` in `src/motion/logo.ts` and `src/motion/headline.
 | Scroll progress and experience timeline (CSS only) | `src/styles/motion.css` |
 
 On a first visit the name stands in unlit tiles, its S opens and lights the other letters (3 s), then light runs out
-across the grid (1.2 s). Later visits get only that last part. While the name is on screen, the light runs through it
-again every 7 s. Text is readable from the first paint, and the motion switch stops all of it.
+across the grid (1.2 s). Later visits get that last part and one run of the light through the name. After that a run
+starts about every four seconds, first S included. Under the pointer, tiles slide the way the hand moves. Text is
+readable from the first paint, and the motion switch stops all of it.
 
 Rules: no inline `<style>`, `style=""` in markup, or third-party script, because the CSP blocks them silently.
 Setting `element.style` from a script is fine. Sources and licence: `src/motion/NOTICE.md`.

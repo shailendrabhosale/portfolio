@@ -18,15 +18,16 @@ export const SHEET = [
   ...BENDS.flatMap((s) => PATTERNS.map((f) => ({ id: `${s}-${f}`, d: bend(s, f) }))),
 ];
 
-/** How a tile is crossed: right, left, up, down, x along the falling diagonal, or around its corner clockwise or against it. */
-export type Way = 'r' | 'l' | 'u' | 'd' | 'x' | 'c' | 'a';
-/** step: when the light arrives, counted in tiles from the start of the letter. */
-export interface Cell { at: string; shape: Shape; fill: Fill; hot: boolean; step: number; way: Way }
-export interface Letter { char: string; cols: number; steps: number; cells: Cell[] }
+/** How a tile is crossed: right, left, up, down, x down and z up the falling diagonal, or around its corner, clockwise or
+ *  against it. */
+export type Way = 'r' | 'l' | 'u' | 'd' | 'x' | 'z' | 'c' | 'a';
+/** core: the tile that lights up when the light arrives. step: its place on the stroke. */
+export interface Cell { at: string; shape: Shape; fill: Fill; core: boolean; hot: boolean; step: number; way: Way }
+export interface Letter { char: string; cols: number; cells: Cell[] }
 
 /** The plan has two characters per tile, shape and fill. Shape: o square, i upright; 7 9 3 1 the rounded corner, as on a
  *  keypad; q e c z the same bends with the corner kept, as on a keyboard; x a diagonal, v and ^ its lower and upper half.
- *  Fill: # solid, = lines, : dots. An exclamation mark is a tile that stays hot.
+ *  Fill: # solid, = lines, : dots. An asterisk marks the tile that lights up, ! one that stays lit.
  *  The strokes say how the pen moves, tile by tile. A stroke that starts on a tile already drawn branches off there. */
 type Plan = readonly [char: string, plan: string, ...strokes: string[]];
 const A = ['20 10 00 01 02 12 22', '10 11'] as const;
@@ -35,24 +36,24 @@ const L = ['00 10 20 21'] as const;
 const S = ['11 10 00 01 02', '11 12 22 21 20'] as const;
 const FIRST: readonly Plan[] = [
   ['S', '7# o= 9# / 1= o#! 9# / 1# o: 3=', ...S],
-  ['H', 'i# .. i= / q= o: c= / i= .. i#', '02 12 11 10 20', '12 22', '10 00'],
-  ['A', '7= o= 9# / i= o: i# / i# .. i=', ...A],
-  ['I', 'i# / i= / i:', '00 10 20'],
-  ['L', 'i# .. / i= .. / 1= o#', ...L],
-  ['E', '7= o= o# / i= o# .. / 1# o: o#', ...E],
-  ['N', 'i# v= i: / i# x= i# / i: ^= i#', '20 10 00 01 11 21 22 12 02'],
-  ['D', 'i# o= 9= / i# .. i= / i# o: 3#', '20 10 00 01 02 12 22 21'],
-  ['R', 'i# o= 9= / i: o# 3= / i= .. 9#', '20 10 00 01 02 12 11', '12 22'],
-  ['A', '7# o= 9= / i: o# i= / i# .. i#', ...A],
+  ['H', 'i# .. i= / q= o:* c= / i= .. i#', '02 12 11 10 20', '12 22', '10 00'],
+  ['A', '7= o= 9# / i= o:* i# / i# .. i=', ...A],
+  ['I', 'i#* / i= / i:', '00 10 20'],
+  ['L', 'i# .. / i= .. / 1= o#*', ...L],
+  ['E', '7= o= o# / i= o#* .. / 1# o: o#', ...E],
+  ['N', 'i# v= i: / i# x=* i# / i: ^= i#', '20 10 00 01 11 21 22 12 02'],
+  ['D', 'i# o= 9= / i#* .. i= / i# o: 3#', '20 10 00 01 02 12 22 21'],
+  ['R', 'i# o= 9= / i: o#* 3= / i= .. 9#', '20 10 00 01 02 12 11', '12 22'],
+  ['A', '7# o= 9= / i: o#* i= / i# .. i#', ...A],
 ];
 const LAST: readonly Plan[] = [
   ['B', 'i# o= 9# / i# o#! 9# / i# o: 3=', '11 10 00 01 02 12 22 21 20'],
-  ['H', 'i= .. i# / z= o= e= / i# .. i:', '00 10 11 12 22', '10 20', '12 02'],
-  ['O', '7# o= 9= / i: .. i: / 1= o= 3#', '00 01 02 12 22 21 20 10'],
-  ['S', '7# o= 9# / 1= o# 9# / 1# o: 3=', ...S],
-  ['A', '7= o= 9# / i= o# i: / i# .. i#', ...A],
-  ['L', 'i# .. / i= .. / 1= o:', ...L],
-  ['E', '7# o: o# / i= o# .. / 1= o= o#', ...E],
+  ['H', 'i= .. i# / z= o=* e= / i# .. i:', '00 10 11 12 22', '10 20', '12 02'],
+  ['O', '7#* o= 9= / i: .. i: / 1= o= 3#', '00 01 02 12 22 21 20 10'],
+  ['S', '7# o= 9# / 1= o#* 9# / 1# o: 3=', ...S],
+  ['A', '7= o= 9# / i= o#* i: / i# .. i#', ...A],
+  ['L', 'i#* .. / i= .. / 1= o:', ...L],
+  ['E', '7# o: o# / i= o#* .. / 1= o= o#', ...E],
 ];
 const SHAPE_OF: Record<string, Shape> = { o: 'sq', i: 'up', 7: 'tl', 9: 'tr', 3: 'br', 1: 'bl', q: 'btl', e: 'btr', c: 'bbr', z: 'bbl', x: 'di', v: 'lo', '^': 'hi' };
 const FILL_OF: Record<string, Fill> = { '#': 'solid', '=': 'lines', ':': 'dots' };
@@ -87,9 +88,9 @@ const draw = ([char, plan, ...strokes]: Plan): Letter => {
     const shape = SHAPE_OF[code[0] ?? ''], fill = FILL_OF[code[1] ?? ''], at = `${r}${c}`, on = walk.get(at);
     if (!shape || !fill) return [];
     if (!on) throw new Error(`${char}: no stroke reaches tile ${at}`);
-    return [{ at, shape, fill, hot: code[2] === '!', step: on.step, way: wayThrough(shape, on.enter, on.leave) }];
+    return [{ at, shape, fill, core: code[2] === '*' || code[2] === '!', hot: code[2] === '!', step: on.step, way: wayThrough(shape, on.enter, on.leave) }];
   }));
-  return { char, cols: rows[0]?.length ?? 0, steps: Math.max(...cells.map((c) => c.step)) + 1, cells };
+  return { char, cols: rows[0]?.length ?? 0, cells };
 };
 export const FIRST_NAME: readonly Letter[] = FIRST.map(draw);
 export const LAST_NAME: readonly Letter[] = LAST.map(draw);

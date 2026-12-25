@@ -20,7 +20,7 @@ const lines = [FIRST_NAME, LAST_NAME];
           <span class={kernel ? 'kernel na-s' : 'na-l'} data-cols={kernel ? undefined : l.cols} data-state={kernel ? 'done' : undefined} data-play={kernel ? 'load' : undefined}>
             {l.cells.map((c) => kernel && c.hot ? <span class="k-cell" data-id={c.at}><i class="k-core"></i></span> : (
               <span class:list={['na-c', kernel && 'k-cell']} data-id={kernel ? c.at : undefined} data-lit={kernel ? '' : undefined}
-                data-at={c.at} data-t={`${c.shape}-${c.fill}`} data-step={c.step} data-way={c.way} data-hot={c.hot ? '' : undefined}>
+                data-at={c.at} data-t={`${c.shape}-${c.fill}`} data-step={c.step} data-way={c.way} data-core={c.core ? '' : undefined} data-hot={c.hot ? '' : undefined}>
                 <span class="na-x"><svg viewBox="0 0 100 100"><use href={`#t-${c.shape}-${c.fill}`} /></svg></span>
               </span>
             ))}

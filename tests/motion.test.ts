@@ -3,8 +3,7 @@ import { pace, struggling } from '../src/motion/pace';
 import { GridSim, STRIDE, WAVE_SECONDS, lattice } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
-import { nextTile, through } from '../src/motion/headline';
-import { glide } from '../src/motion/glide';
+import { nextTile, pushed, through } from '../src/motion/headline';
 import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
 import { current } from '../src/motion/backdrop';
 import { parseHex } from '../src/motion/hex';
@@ -214,20 +213,20 @@ describe('the name in tiles', () => {
     expect(FIRST_NAME.map((l) => l.char).join('')).toBe('SHAILENDRA');
     expect(LAST_NAME.map((l) => l.char).join('')).toBe('BHOSALE');
   });
-  it('keeps tiles inside their grid, none twice, and only the initials hot', () => {
+  it('gives every letter one light, tiles inside its grid and no tile twice, and only the initials stay hot', () => {
     for (const { char, cols, cells } of LETTERS) {
+      expect(cells.filter((c) => c.core), char).toHaveLength(1);
       expect(new Set(cells.map((c) => c.at)).size, char).toBe(cells.length);
       for (const c of cells) expect(Number(c.at[1]), char).toBeLessThan(cols);
     }
     expect([FIRST_NAME, LAST_NAME].map((n) => n.filter((l) => l.cells.some((c) => c.hot)).map((l) => l.char).join(''))).toEqual(['S', 'B']);
   });
   it('writes every letter in one go: the light always comes from a tile it has just crossed', () => {
-    for (const { char, steps, cells } of LETTERS) {
+    for (const { char, cells } of LETTERS) {
       for (const c of cells.filter((x) => x.step > 0)) {
         const from = cells.filter((o) => o.step === c.step - 1 && Math.abs(Number(o.at[0]) - Number(c.at[0])) + Math.abs(Number(o.at[1]) - Number(c.at[1])) === 1);
         expect(from.length, `${char} ${c.at}`).toBeGreaterThan(0);
       }
-      expect(Math.max(...cells.map((c) => c.step)) + 1, char).toBe(steps);
     }
   });
   it('is as wide as the style sheet says, so each line fills the screen', () => {
@@ -255,17 +254,19 @@ describe('the name in tiles', () => {
     expect(nextTile('tl-solid')).toBe('tl-solid');
     expect(nextTile(nextTile('up-lines'))).toBe('up-lines');
     expect(through('r', -1)).toBe('translate(-106%, 0%)');
+    expect(through('z', 1)).toBe('translate(-106%, -106%)');
     expect(through('c', -1)).toBe('rotate(-92deg)');
     expect(through('a', 1)).toBe('rotate(-92deg)');
     const h = LAST_NAME[1]!.cells.filter((c) => c.fill !== 'solid').sort((a, b) => a.step - b.step);
     expect(h.map((c) => c.at + c.way).join(' '), 'one ribbon runs through the H').toBe('00d 10a 11r 12c 22d');
   });
-  it('gives every tile its slice of one glide, without a gap', () => {
-    const slice = glide(3, 900, [0.4, 0, 0.3, 1]);
-    const parts = [0, 1, 2].map((i) => slice(i, 1));
-    expect(parts[0]!.delay).toBe(0);
-    expect(parts[2]!.delay + parts[2]!.duration).toBeCloseTo(900);
-    for (const p of parts) { expect(p.steps[0]).toBeLessThan(0.2); expect(p.steps.at(-1)).toBeCloseTo(1); }
-    for (const i of [1, 2]) expect(Math.abs(parts[i]!.delay - (parts[i - 1]!.delay + parts[i - 1]!.duration))).toBeLessThan(33);
-  });
+  it('moves tiles with the hand, lines only along themselves', () => {
+    expect(pushed('sq-solid', 'r', -9, 3)).toBe('l');
+    expect(pushed('sq-dots', 'r', 2, 9)).toBe('d');
+    expect(pushed('up-lines', 'd', 30, -1)).toBe('u');
+    expect(pushed('up-lines', 'd', 30, 0), 'straight across: its own way').toBe('d');
+    expect(pushed('di-lines', 'x', -5, 1)).toBe('z');
+    // Around a bend: right over the top of the S is clockwise, whichever way the bend is drawn.
+    for (const [tile, dx, dy] of [['tl-lines', 9, 0], ['tr-lines', 9, 0], ['btr-dots', 0, 9], ['br-solid', -9, 0], ['bl-lines', 0, -9]] as const) expect(pushed(tile, 'a', dx, dy), tile).toBe('c');
+  });;
 });
