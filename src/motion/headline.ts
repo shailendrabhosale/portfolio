@@ -11,6 +11,7 @@ const T = {
   lead: 660,        // the square has grown and the S has begun to open
   press: 460,       // a hot square dips when the light leaves it
   rest: 3800,       // between two runs of the light
+  flash: 560,       // the same as cool, for the whole name at once: shorter, so it stays a wave
   stir: 420,        // between two single tiles that change on their own, plus up to as much again
 };
 const EASE = 'cubic-bezier(0.45, 0, 0.12, 1)';
@@ -47,7 +48,7 @@ export function pushed(tile: string, natural: Way, dx: number, dy: number): Way 
   return Math.abs(dx) >= Math.abs(dy) ? pick(dx, 'r') : pick(dy, 'd');
 }
 
-export function headline(root: ParentNode, signal: AbortSignal): { light: () => void } | null {
+export function headline(root: ParentNode, signal: AbortSignal): { light: () => void; answer: (then?: () => void) => void } | null {
   const art = root.querySelector<HTMLElement>('.na');
   const mark = art?.querySelector<HTMLElement>('.kernel');
   const square = mark?.querySelector<HTMLElement>('.k-core');
@@ -60,6 +61,7 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   const moving = new Map<HTMLElement, () => void>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   let runs = 0;
+  let until = 0;    // when the run under way is over
   let seen = true;
   let over = false;
   let under: Element | null = null; // the tile the pointer is on
@@ -72,7 +74,7 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   const pattern = (cell: HTMLElement) => !cell.dataset['t']?.endsWith('solid');
   const natural = (cell: HTMLElement) => (cell.dataset['way'] ?? 'r') as Way;
   const dip = (el: Element | null) => el?.animate([{ transform: 'none' }, { transform: 'scale(.78)', offset: 0.35 }, { transform: 'none' }], { duration: T.press, easing: 'ease-in-out' });
-  const heat = (cell: HTMLElement) => cell.animate([{ color: 'var(--hot)', offset: 0 }], { duration: T.cool, easing: 'ease-in' });
+  const heat = (cell: HTMLElement, duration = T.cool) => cell.animate([{ color: 'var(--hot)', offset: 0 }], { duration, easing: 'ease-in' });
 
   /** Slides the next pattern in and the old one out. `cover` leaves the old one lying underneath. */
   const slide = (cell: HTMLElement, tile: string, way: Way, cover = false) => {
@@ -96,12 +98,15 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
     parts[0]?.finished.then(settle, () => { /* settled early: motion was switched off */ });
   };
 
-  /** One run of the light from the Kernel to the last letter. Patterns flow along the stroke, back again next time. */
-  const run = () => {
+  /** One run of the light from the Kernel to the last letter. Patterns flow along the stroke, back again next time.
+   *  `all` lights every tile on the way, not just one per letter. */
+  const run = (all = false) => {
     if (mark.dataset['state'] !== 'done') return; // still opening
+    until = performance.now() + end + 4 * T.tile + T.slide;
     const back = runs++ % 2 === 1;
     dip(square);
     for (const { cells, at } of letters) later(() => {
+      if (all) for (const c of cells) later(() => heat(c, T.flash), Number(c.dataset['at']?.[1]) * T.tile * 0.6);
       const core = cells.find((c) => 'core' in c.dataset);
       if (core) { heat(core); if ('hot' in core.dataset) dip(core.firstElementChild); }
       const flow = cells.filter(pattern).sort((a, b) => Number(a.dataset['step']) - Number(b.dataset['step']));
@@ -110,7 +115,7 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
     }, at);
   };
   const rest = () => later(() => {
-    if (seen && !over && !document.hidden) run();
+    if (seen && !over && !document.hidden && performance.now() > until) run();
     rest();
   }, T.rest);
 
@@ -133,6 +138,15 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
     }
     later(() => { art.dataset['state'] = 'done'; stirring(); }, T.lead + end + 4 * T.tile + T.slide + T.cool);
     rest();
+  };
+
+  /** The answer to the visitor: the whole name lights up, letter by letter, one run on top of the usual ones. When the
+   *  light has left the last letter, `then` is called. */
+  const answer = (then?: () => void) => {
+    const wait = ready() ? until - performance.now() : 300;
+    if (wait > 0) { later(() => answer(then), wait); return; }
+    run(true);
+    if (then) later(then, end + 2 * T.tile);
   };
 
   const ready = () => art.dataset['state'] === 'done' && mark.dataset['state'] === 'done';
@@ -176,5 +190,5 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
 
   if ('intro' in document.documentElement.dataset) art.dataset['state'] = 'unlit';
   else { later(run, T.lead); rest(); stirring(); }
-  return { light };
+  return { light, answer };
 }

@@ -1,6 +1,6 @@
 # Portfolio · Shailendra Bhosale
 
-Static portfolio for backend / SDE-1 roles. Astro 7, a motion layer under 18 KB gzip (12 KB of it up front), strict CSP,
+Static portfolio for backend / SDE-1 roles. Astro 7, a motion layer under 20 KB gzip (12 KB of it up front), strict CSP,
 deployed to Cloudflare Pages from GitHub Actions.
 
 | Check | Where |
@@ -29,7 +29,7 @@ tiles for H and N. Timing: `T` in `src/motion/logo.ts` and `src/motion/headline.
 ## Motion
 
 `src/motion/` is an optional layer: the page is complete without it. `main.ts` starts everything and one
-`AbortController` stops it. The visitor's toggle (mode panel and footer) wins over the OS reduced-motion setting.
+`AbortController` stops it. The visitor's toggle (header, under the name on phones, footer) wins over the OS reduced-motion setting.
 
 | Effect | File |
 |---|---|
@@ -38,7 +38,8 @@ tiles for H and N. Timing: `T` in `src/motion/logo.ts` and `src/motion/headline.
 | Blocks rising in on first view | `reveal.ts` |
 | Light on cards, magnetic buttons (mouse only) | `pointer.ts` |
 | ChatConnect "send a message" simulation | `flow-model.ts`, `flow.ts` |
-| Scroll progress and experience timeline (CSS only) | `src/styles/motion.css` |
+| The message that leads down the page: way and stops | `src/motion/courier.ts`, tested in `courier-model.ts` |
+| Experience timeline (CSS only) | `src/styles/motion.css` |
 
 On a first visit the name stands in unlit tiles, its S opens and lights the other letters (3 s), then light runs out
 across the grid (1.2 s). Later visits get that last part and one run of the light through the name. After that a run

@@ -167,10 +167,10 @@ test('the name runs from edge to edge, one whole line each, on every screen', as
 });
 
 test('the messages have the whole first screen, and the counters touch nothing', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 }); // a low window hides the counters
+  await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, { motion: 'on' });
   await expect(page.locator('.hud')).toBeVisible();
-  for (const [width, height] of [[1440, 900], [1440, 790], [1030, 760], [820, 1180], [390, 844]] as const) {
+  for (const [width, height] of [[1440, 900], [1440, 790], [1366, 650], [1030, 760], [820, 1180], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     const at = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
@@ -210,6 +210,53 @@ test('messages arrive, take a block, and stop with the motion switch', async ({ 
   await expect(drop).toHaveCount(0);
   await expect.poll(painted, { message: 'one still picture stays' }).toBe(true);
   expect(problems).toEqual([]);
+});
+
+test('the name answers a block, and a message leads down to the logo', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1366, height: 660 }); // low, so the counters are one line, with the button in it
+  await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
+  const problems = await open(page, { motion: 'on' });
+  const head = page.locator('.courier i').first();
+  await expect(head).toBeAttached();
+  await expect(head, 'still in the name').toHaveCSS('opacity', '0');
+  await page.getByRole('button', { name: 'drop a block' }).click();
+  await expect(head, 'the name has sent it on').toHaveCSS('opacity', '1', { timeout: 40_000 });
+  const middle = (at: string) => page.locator(at).first().evaluate((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)] as const; });
+  const apart = async (a: string, b: string) => { const [p, q] = [await middle(a), await middle(b)]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+  for (const id of ['work', 'experience', 'about']) {
+    // Further down the page it runs a little ahead of the reader, so look for the place where it calls.
+    let k = 0;
+    await expect.poll(async () => {
+      await page.locator(`#${id} .cmd`).evaluate((el, height) => scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight * height, behavior: 'instant' }), 0.45 + 0.1 * (k++ % 5));
+      await page.waitForTimeout(900);
+      return apart('.courier i', `#${id} .cmd i`);
+    }, { message: id, timeout: 30_000 }).toBeLessThan(3);
+  }
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect.poll(() => apart('.courier i', '#contact .k-core'), { timeout: 20_000 }).toBeLessThan(3);
+  await expect(head, 'it is part of the logo now').toHaveCSS('opacity', '0');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await page.locator('footer').getByRole('button', { name: 'Motion effects' }).click();
+  await expect(page.locator('.courier')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('the motion switch is in reach: in the header, on a phone under the name', async ({ page }) => {
+  await open(page, { motion: 'on' });
+  for (const [width, at, not] of [[1366, 'header', '.intro'], [820, 'header', '.intro'], [390, '.intro', 'header'], [320, '.intro', 'header']] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.locator(`${at} [data-motion-toggle]`), `${width}px`).toBeVisible();
+    await expect(page.locator(`${not} [data-motion-toggle]`), `${width}px`).toBeHidden();
+  }
+  const button = page.locator('.intro [data-motion-toggle]');
+  await button.click();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+  await expect(button, 'the counters go, the switch stays').toBeVisible();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  // What the visitor starts still moves.
+  await page.getByRole('button', { name: 'Send a message' }).click();
+  await expect(page.locator('.packet').first()).toBeAttached();
 });
 
 test('text on the dots has its soft border, text on a surface has none', async ({ page }) => {

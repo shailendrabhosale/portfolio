@@ -122,14 +122,14 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     if (r.tail === 0) stops.unshift({ u: stops[0]!.u - r.dir * 2, z: stops[0]!.z });
     if (r.state === 'done') stops.push({ u: stops.at(-1)!.u + r.dir * 2, z: stops.at(-1)!.z });
     const top = () => { g.beginPath(); stops.forEach((p, i) => (i ? g.lineTo(x(p.u), y(p.z) - tall) : g.moveTo(x(p.u), y(p.z) - tall))); };
-    // The sheet of light under the bright edge
+    // The sheet of light under the edge. Both stay dim: the head of a message is the bright part.
     const sheet = (a: number) => {
       for (let i = 1; i < stops.length; i++) {
         const p = stops[i - 1]!, q = stops[i]!;
         if (Math.abs(p.u - q.u) < 0.001) continue;
         const face = g.createLinearGradient(0, y(p.z) - tall, 0, y(p.z));
-        face.addColorStop(0, css(color, 0.62 * a));
-        face.addColorStop(1, css(color, 0.12 * a));
+        face.addColorStop(0, css(color, 0.28 * a));
+        face.addColorStop(1, css(color, 0.06 * a));
         g.fillStyle = face;
         g.fillRect(Math.min(x(p.u), x(q.u)), y(p.z) - tall, Math.abs(x(p.u) - x(q.u)), tall);
       }
@@ -137,7 +137,7 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     sheet(fade);
     g.lineJoin = 'miter';
     g.lineCap = 'butt';
-    for (const [w, a] of [[9, 0.09], [5, 0.2], [2, 1]] as const) {
+    for (const [w, a] of [[9, 0.05], [5, 0.1], [2, 0.45]] as const) {
       top();
       g.strokeStyle = css(color, a * fade);
       g.lineWidth = w;

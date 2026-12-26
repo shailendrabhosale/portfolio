@@ -1,8 +1,9 @@
-/** Small signs of life: every second or so, one little square somewhere on screen takes its turn. */
-const EVERY = 1100;
+/** Small signs of life: every few seconds, one little square somewhere on screen takes its turn. The name moves more
+ *  often than that, because it leads. The header logo and list items only answer the pointer. */
+const EVERY = 4000;
 const TURN = 1000;
 const EASE = 'cubic-bezier(0.6, 0, 0.1, 1)';
-const KINDS = ['.pm', '.ticks > li', '.badge', '.kernel[data-play="view"]', '.brand .kernel'];
+const KINDS = ['.pm', '.badge', '.kernel[data-play="view"]'];
 
 const any = <T>(list: readonly T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
 
@@ -36,6 +37,13 @@ export function stir(root: ParentNode, signal: AbortSignal): void {
     before = any(any(KINDS.map((k) => free.filter((el) => el.matches(k))).filter((k) => k.length)) ?? []);
     if (before) turn(before);
   }, EVERY);
+
+  let on: Element | null = null; // the list item the pointer is on
+  root.addEventListener('pointerover', (e) => {
+    const li = (e.target as Element).closest('.ticks > li');
+    if (li && li !== on) turn(li);
+    on = li;
+  }, { signal, passive: true });
 
   signal.addEventListener('abort', () => {
     clearInterval(timer);

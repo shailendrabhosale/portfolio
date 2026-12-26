@@ -4,6 +4,7 @@ import { experience } from '../data/experience';
 import { resumeHref } from '../data/resume';
 import NameArt from './NameArt.astro';
 import Command from './Command.astro';
+import MotionToggle from './MotionToggle.astro';
 const [now, ...also] = profile.availability;
 const facts = [
   { k: 'Status', v: now },
@@ -31,11 +32,12 @@ const facts = [
       <dl class="facts">{facts.map((f) => <div><dt>{f.k}</dt><dd data-type>{f.v}</dd></div>)}</dl>
       <div class="hud" hidden>
         <Command run="route --live" />
-        <p>click a dot or <button type="button" data-drop>drop a block</button></p>
+        <p><span>click a dot or </span><button type="button" data-drop>drop a block</button></p>
         <dl>
-          {['stored', 'rerouted', 'resent', 'lost'].map((k) => <div><dt>{k}</dt><dd data-count={k}>000</dd></div>)}
+          {['stored', 'rerouted', 'resent', 'lost'].map((k) => <div class={k}><dt>{k}</dt><dd data-count={k}>000</dd></div>)}
         </dl>
       </div>
+      <MotionToggle class="motion-here" />{/* not in the counters' box: that one goes when motion is off */}
     </div>
   </div>
   <h1 id="name"><NameArt name={profile.name} /></h1>
@@ -62,6 +64,8 @@ const facts = [
   .hud dl div { display: flex; justify-content: space-between; }
   .hud dd { color: var(--ink); }
 
+  :global(.motion-here.motion-here.motion-here) { display: none; }
+
   .facts { font: var(--machine-size)/1.55 var(--machine); margin: 0; }
   dt { color: var(--ink-3); }
   dd { margin: 0; }
@@ -69,13 +73,21 @@ const facts = [
   /* Phone and tablet: text, name, counters, facts, one after the other. The space above the name is a few lanes for
      the messages, never what happens to be left of the screen. */
   @media (max-width: 65.99rem) {
-    .intro { --side: 0.75rem; display: flex; flex-direction: column; padding-block: 1.75rem 2.25rem; }
+    .intro { --side: 0.75rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-block: 1.75rem 2.25rem; }
     .top, .side { display: contents; }
     .say, .facts, .hud { position: relative; margin-inline: 1.25rem; }
     h1 { margin-top: clamp(3.25rem, 8vh, 4.5rem); }
-    .hud { order: 1; margin-top: 1.5rem; }
-    .facts { order: 2; margin-top: 1.75rem; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.9rem 1.5rem; }
+    .say, h1, .hud, .facts { grid-column: 1 / -1; }
+    .say { grid-row: 1; }
+    h1 { grid-row: 2; }
+    .hud { grid-row: 3; margin-top: 1.5rem; }
+    .facts { grid-row: 4; margin-top: 1.75rem; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.9rem 1.5rem; }
     .facts div:nth-child(-n + 2) { grid-column: 1 / -1; }
+  }
+
+  /* Phone: the header has no room for the motion switch, so it stands under the name, beside the counters. */
+  @media (max-width: 46rem) {
+    :global(.motion-here.motion-here.motion-here) { display: inline-flex; grid-area: 3 / 2; align-self: start; min-height: 32px; margin: calc(1.5rem - 7px) 0.65rem 0 0; position: relative; } /* on the line of the command */
   }
 
   /* Wide: the facts and the counters stand beside the text. The name ends the screen, unless the
@@ -84,7 +96,15 @@ const facts = [
     .intro { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; min-height: min(var(--screen), 31rem + 24vw); /* free height: half above the text, half above the name */ padding-block: clamp(1.25rem, 50vh - 12vw - 14.25rem, 3.5rem) 1.25rem; }
     .top { display: grid; grid-template-columns: 1fr calc(26.1 * var(--machine-size)); gap: 3rem; /* 41 signs of the pixel font */ }
     .hud { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
-    @media (max-height: 45.99rem) { .hud { display: none; } .tagline { line-height: 1.28; } .ctas { margin-top: 1rem; } } /* a low window keeps its room for the name */
+    /* A low window keeps its room for the name: the counters shrink to one line. */
+    @media (max-height: 45.99rem) {
+      .hud { display: flex; align-items: center; gap: 1.5ch; margin-top: 0.4rem; padding-top: 0.3rem; }
+      .hud :global(.cmd) { margin: 0; }
+      .hud :global(.cmd [data-type]), .hud p span, .hud dl .stored, .hud dl .rerouted, .hud dl .resent { display: none; }
+      .hud dl { display: block; margin-left: auto; }
+      .lost { gap: 1ch; }
+      .tagline { line-height: 1.28; } .ctas { margin-top: 1rem; }
+    }
     /* A readout: name, dots, value */
     .facts div { display: grid; grid-template-columns: 11ch 1fr; padding-block: 0.05rem; }
     .facts dt { align-self: start; display: flex; gap: 0.5ch; margin-right: 0.75ch; text-transform: lowercase; }

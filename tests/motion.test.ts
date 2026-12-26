@@ -8,6 +8,7 @@ import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
 import { current } from '../src/motion/backdrop';
 import { parseHex } from '../src/motion/hex';
 import { Arena } from '../src/motion/arena-model';
+import { Way } from '../src/motion/courier-model';
 import { nearest } from '../src/motion/arena-draw';
 import { readFileSync } from 'node:fs';
 
@@ -156,6 +157,21 @@ describe('the messages on the first screen', () => {
     expect(a.ahead(r, 0).map((e) => e.type)).toEqual(['crash']);
     expect([r.state, a.resent, a.lost]).toEqual(['dead', 1, 0]);
   });
+  it('answers a visitor once: when the message that met their block has got past it, also after a hit', () => {
+    for (const dots of [6, 0]) {
+      const { a } = page('laptop', 5);
+      while (!a.runners.length) a.step(1 / 60);
+      const r = a.runners[0]!;
+      const at = r.path[Math.floor(r.at) + 1 + dots]!.u;
+      expect(a.ahead(r, dots, true).map((e) => e.type)).toEqual([dots ? 'block' : 'crash']);
+      const answers = [];
+      for (let i = 0; i < 60 * 30; i++) answers.push(...a.step(1 / 60).filter((e) => e.type === 'past'));
+      expect(answers).toHaveLength(1);
+      expect(answers[0]!.u).toBeCloseTo(at + 1.5, 0);
+    }
+    const { a } = page('laptop', 5); // blocks of the page's own ask for nothing
+    for (let i = 0; i < 60 * 30; i++) expect(a.step(1 / 60).some((e) => e.type === 'past')).toBe(false);
+  });
   it('takes no block on text or on a wall of light', () => {
     const { a } = page('laptop', 5);
     while (!a.runners.length) a.step(1 / 60);
@@ -172,6 +188,35 @@ describe('the messages on the first screen', () => {
     expect(sim.instances[0]).toBeCloseTo(dots.x0);
     expect(sim.instances[(sim.cols + 1) * STRIDE + 1]).toBeCloseTo(dots.y0 + dots.cell);
     expect(nearest({ w: 1440, h: 900, ...dots }, dots.x0 + 3.4 * dots.cell, dots.y0 + 6.6 * dots.cell)).toEqual({ u: 3, z: 7 });
+  });
+});
+
+describe('the message down the page', () => {
+  const stops = [{ x: 260, y: 1000, leave: 1090 }, { x: 260, y: 3000, leave: 3090 }];
+  const wide = new Way({ x: 1300, y: 860 }, 880, 150, stops, { x: 1000, y: 3200 });
+  const phone = new Way({ x: 330, y: 500 }, 520, 8, stops.map((s) => ({ ...s, x: 90 })), { x: 80, y: 3600 });
+  it('turns only at right angles and never stands still for a stretch', () => {
+    for (const way of [wide, phone]) way.points.slice(1).forEach((p, i) => {
+      const q = way.points[i]!;
+      expect(p.x === q.x || p.y === q.y, `${i}`).toBe(true);
+    });
+    expect(wide.place(0)).toEqual({ x: 1300, y: 860 });
+    expect(wide.place(wide.length)).toEqual({ x: 1000, y: 3200 });
+    expect(wide.place(wide.out)).toEqual({ x: 150, y: 880 });
+  });
+  it('keeps to the margin beside the reader, calls at every command and ends in the logo', () => {
+    for (const way of [wide, phone]) {
+      const x = way.place(way.out).x;
+      expect(way.goal(300)).toBe(0);
+      expect(way.place(way.goal(950))).toEqual({ x, y: 950 });
+      expect(way.place(way.goal(1040))).toEqual({ x: way === wide ? 260 : 90, y: 1000 });
+      expect(way.place(way.goal(2000))).toEqual({ x, y: 2000 });
+      expect(way.goal(0, true)).toBe(way.length);
+      let before = 0;
+      for (let line = 0; line < 4000; line += 7) { const s = way.goal(line); expect(s, `at ${line}`).toBeGreaterThanOrEqual(before); before = s; }
+      expect(before).toBe(way.length);
+    }
+    expect(phone.place(phone.goal(3300)), 'the logo is far below: back to the margin first').toEqual({ x: 8, y: 3300 });
   });
 });
 
