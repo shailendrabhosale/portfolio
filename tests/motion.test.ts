@@ -172,6 +172,14 @@ describe('the messages on the first screen', () => {
     const { a } = page('laptop', 5); // blocks of the page's own ask for nothing
     for (let i = 0; i < 60 * 30; i++) expect(a.step(1 / 60).some((e) => e.type === 'past')).toBe(false);
   });
+  it('gives a block more room than a message, unless there is none anywhere', () => {
+    const solid = (_: number, z: number) => z > 6;
+    const roomy = new Arena(40, 12, solid, dice(5), 0, (_, z) => z > 5);
+    expect([roomy.drop(20, 6), roomy.drop(20, 5).map((e) => e.type)]).toEqual([[], ['block']]);
+    const snug = new Arena(40, 12, solid, dice(5), 0, () => true);
+    expect(snug.drop(20, 6).map((e) => e.type)).toEqual(['block']);
+    expect(snug.drop(20, 7)).toEqual([]);
+  });
   it('takes no block on text or on a wall of light', () => {
     const { a } = page('laptop', 5);
     while (!a.runners.length) a.step(1 / 60);

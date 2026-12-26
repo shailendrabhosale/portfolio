@@ -23,6 +23,10 @@ const settle = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
 /** The height of a wall, in cells. It stands up from its row of dots, so what is above a message needs this much more room. */
 export const TALL = 0.42;
+/** A block, in cells, and its front, in heights of a wall. */
+const BLOCK = 1.06, FRONT = 0.35;
+/** How far a block reaches from its dot, in cells: to the sides, up and down. */
+export const REACH = { side: BLOCK / 2, up: (BLOCK + TALL) / 2, down: (BLOCK - TALL) / 2 + TALL * FRONT };
 
 /** The dot nearest to a place on the canvas. */
 export const nearest = (b: Board, x: number, y: number): Point => ({ u: Math.round((x - b.x0) / b.cell), z: Math.round((y - b.y0) / b.cell) });
@@ -74,13 +78,13 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
   for (const r of arena.runners) wall(r);
 
   for (const k of arena.blocks) {
-    const up = settle(k.age / 0.3) * settle((k.life - k.age) / 0.3), size = cell * 1.06 * up;
+    const up = settle(k.age / 0.3) * settle((k.life - k.age) / 0.3), size = wide(cell * BLOCK * up), front = whole(tall * FRONT * up);
     g.save();
-    g.translate(x(k.u) - size / 2, y(k.z) - size / 2 - tall * 0.5 * up);
+    g.translate(whole(x(k.u) - size / 2), whole(y(k.z) - size / 2 - tall * 0.5 * up));
     g.fillStyle = css(look.floor);
-    g.fillRect(-2, -2, size + 4, size + 4 + tall * up);
+    g.fillRect(-2, -2, size + 4, size + 4 + front);
     g.fillStyle = css(mix(look.floor, look.ink, 0.32)); // its front, in shade
-    g.fillRect(size * 0.03, size, size * 0.94, tall * up);
+    g.fillRect(size * 0.03, size, size * 0.94, front);
     g.scale(size / 100, size / 100);
     g.fillStyle = css(look.ink);
     g.fill(tile(k.u, k.z));

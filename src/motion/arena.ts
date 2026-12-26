@@ -1,5 +1,5 @@
 import { Arena, type ArenaEvent, type Runner } from './arena-model';
-import { age, draw, nearest, react, TALL, type Board, type Look, type Rgb, type Scene } from './arena-draw';
+import { age, draw, nearest, react, REACH, TALL, type Board, type Look, type Rgb, type Scene } from './arena-draw';
 import { lattice, sharpness } from './grid-sim';
 import { parseHex } from './hex';
 import { onModeChange } from './mode';
@@ -110,13 +110,16 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     if (now === layout) return;
     layout = now;
     size();
-    const solid = (u: number, z: number) => {
+    const solid = (u: number, z: number, side = 0, up = 0, down = 0) => {
       const x = board.x0 + u * board.cell, y = board.y0 + z * board.cell;
-      return boxes.some(([l, r, t, b]) => x > l && x < r && y > t && y < b);
+      return boxes.some(([l, r, t, b]) => x > l - side && x < r + side && y > t - down && y < b + up);
     };
+    // A block keeps 3 pixels away from the text. Below a text the room for walls is already in the box.
+    const more = (reach: number, has = 0) => Math.max(0, reach * dots.cell + 3 - ROOM - has);
+    const tight = (u: number, z: number) => solid(u, z, more(REACH.side), more(REACH.up, dots.cell * TALL), more(REACH.down));
     let seed = 11; // the still picture is the same for everybody
     const still = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    scene = { arena: new Arena(dots.cols - 1, rows, solid, live ? Math.random : still, live ? delay : 0), sparks: [], rings: [] };
+    scene = { arena: new Arena(dots.cols - 1, rows, (u, z) => solid(u, z), live ? Math.random : still, live ? delay : 0, tight), sparks: [], rings: [] };
     if (!live) for (let i = 0; i < 300; i++) scene.arena.step(1 / 60);
     paint();
     wake();
