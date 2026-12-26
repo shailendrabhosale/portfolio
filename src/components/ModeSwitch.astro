@@ -1,5 +1,6 @@
 ---
 import { MODES } from '../motion/mode';
+import MotionToggle from './MotionToggle.astro';
 ---
 {/* Native popover and radios: Escape, click-outside and arrow keys come from the browser. */}
 <button type="button" class="mode-btn" popovertarget="modes" aria-label="Color mode">
@@ -17,6 +18,7 @@ import { MODES } from '../motion/mode';
       </label>
     ))}
   </fieldset>
+  <MotionToggle />
 </div>
 
 <style>
@@ -56,4 +58,5 @@ import { MODES } from '../motion/mode';
   .swatches i { width: 12px; height: 12px; border-radius: min(var(--radius), 50%); background: var(--hot); }
   .swatches i:nth-child(2) { background: var(--spark); }
   .swatches i:nth-child(3) { background: var(--ink); }
+  .modes :global(.motion-toggle) { margin-top: 0.5rem; }
 </style>

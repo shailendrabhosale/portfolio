@@ -13,7 +13,7 @@ html[data-motion='off'] { scroll-behavior: auto; }
 /* Scroll reveal */
 .m-wait { opacity: 0; transform: translateY(28px); }
 .m-in { transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@media print { .m-wait { opacity: 1; transform: none; } .backdrop, .courier { display: none; } }
+@media print { .m-wait { opacity: 1; transform: none; } .backdrop { display: none; } }
 
 /* Card light: a tint on the surface plus a bright stretch of border near the pointer */
 [data-spot] { position: relative; }
@@ -29,17 +29,18 @@ html[data-motion='off'] { scroll-behavior: auto; }
 }
 [data-motion='on'] [data-spot].m-lit::before, [data-motion='on'] [data-spot].m-lit::after { opacity: 1; }
 
-/* The message that leads down the page (courier.ts): a square and the pieces of its trail */
-.courier { position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none; }
-.courier i { position: absolute; top: 0; left: 0; width: 1px; height: 1px; transform-origin: 0 0; background: var(--hot); opacity: 0; forced-color-adjust: none; }
-.courier i:first-child { width: 12px; height: 12px; box-shadow: 0 0 14px color-mix(in srgb, var(--hot) 45%, transparent); }
-
-/* Scroll-linked line, pure CSS. Browsers without scroll timelines skip them.
+/* Scroll-linked lines, pure CSS. Browsers without scroll timelines skip them.
    Longhands on purpose: the CSS minifier folds `animation` + `animation-timeline` into one
    shorthand, which browsers reject. check-dist fails the build if that comes back. */
 @supports (animation-timeline: view()) {
+  [data-motion='on'] .hdr::after {
+    content: ''; position: absolute; inset: auto 0 -1px; height: 2px;
+    background: var(--hot); transform-origin: left;
+    animation-name: m-grow-x; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root);
+  }
   [data-motion='on'] .roles .body::after {
     animation-name: m-grow-y; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 40% cover 60%;
   }
 }
+@keyframes m-grow-x { from { transform: scaleX(0); } }
 @keyframes m-grow-y { from { transform: scaleY(0); } }

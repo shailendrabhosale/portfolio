@@ -24,8 +24,7 @@ export interface Runner {
   state: 'run' | 'done' | 'dead';
 }
 export interface Block extends Point { age: number; life: number }
-/** `past`: a message that met a block of the visitor's has got around it. */
-export type ArenaEvent = { type: 'stored' | 'home' | 'crash' | 'block' | 'past' } & Point & { dir: 1 | -1 };
+export type ArenaEvent = { type: 'stored' | 'home' | 'crash' | 'block' } & Point & { dir: 1 | -1 };
 interface Slot { id: number; wait: number; next: 1 | -1 }
 
 export class Arena {
@@ -40,7 +39,6 @@ export class Arena {
   stored = new Set<number>();
   duplicates = 0;
   #slots: Slot[];
-  #asked = new Map<number, number>(); // the visitor's blocks: which message has to pass which column; 0 is whichever comes next
   #solid: Uint8Array;
   #taken: Uint8Array;     // reserved by a runner
   #clear: number[] = [];  // rows with nothing solid in them
@@ -61,7 +59,7 @@ export class Arena {
       if (!covered) this.#clear.push(z);
     }
     this.#narrow = Math.min(4, Math.max(1, 5 / Math.max(1, this.#clear.length)));
-    const count = Math.min(4, Math.max(2, Math.round(this.#clear.length / 1.6))); // few at a time: the name leads
+    const count = Math.min(7, Math.max(2, Math.round(this.#clear.length / 1.6)));
     this.#slots = Array.from({ length: count }, (_, i) => ({ id: 0, wait: delay + i * 0.7, next: 1 }));
   }
 
@@ -90,13 +88,7 @@ export class Arena {
         this.#reserve(r.path.slice(from, Math.floor(r.tail)), 0);
         continue;
       }
-      const before = this.head(r);
       r.at = Math.min(r.path.length - 1, r.at + SPEED * dt);
-      const now = this.head(r);
-      for (const id of [this.#slots[r.slot]!.id, 0]) {
-        const edge = (this.#asked.get(id) ?? NaN) + r.dir * 1.5;
-        if ((before.u - edge) * r.dir < 0 && (now.u - edge) * r.dir >= 0) { this.#asked.delete(id); events.push({ type: 'past', ...now, dir: r.dir }); }
-      }
       if (r.at < r.path.length - 1) continue;
       if (r.path.at(-1)!.u === (r.dir === 1 ? this.cols : 0)) this.#arrive(r, events);
       else if (!this.#replan(r, r.path.length - 1)) this.#crash(r, events);
@@ -105,7 +97,7 @@ export class Arena {
 
     this.#fault -= dt;
     if (this.#fault <= 0) {
-      this.#fault = (2.6 + this.#random() * 2) * Math.sqrt(this.#narrow);
+      this.#fault = (1.3 + this.#random() * 1.5) * this.#narrow;
       const running = this.runners.filter((r) => r.state === 'run');
       const r = running[Math.floor(this.#random() * running.length)];
       if (r) events.push(...this.ahead(r, this.#random() < 0.1 ? 0 : 4 + Math.floor(this.#random() * 7)));
@@ -114,7 +106,7 @@ export class Arena {
   }
 
   /** Drops a block on a dot. On a runner's nose it is a hit. A wall of light, the page or a full board takes none. */
-  drop(u: number, z: number, visitor = false): ArenaEvent[] {
+  drop(u: number, z: number): ArenaEvent[] {
     if (u < 0 || z < 0 || u > this.cols || z > this.rows || this.#solid[this.#key(u, z)]) return [];
     const events: ArenaEvent[] = [];
     let way: { r: Runner; i: number } | undefined;
@@ -122,14 +114,13 @@ export class Arena {
       const i = r.path.findIndex((p) => p.u === u && p.z === z);
       if (i < 0) continue;
       const head = Math.floor(r.at);
-      if (r.state === 'run' && (i === head || i === head + 1)) { if (visitor) this.#asked.set(this.#slots[r.slot]!.id, u); this.#crash(r, events); return events; }
+      if (r.state === 'run' && (i === head || i === head + 1)) { this.#crash(r, events); return events; }
       if (r.state !== 'run' || i < head) return [];
       way = { r, i };
     }
     if (u < 2 || u > this.cols - 2 || this.blocks.length >= MAX_BLOCKS || this.blocks.some((b) => b.u === u && b.z === z)) return [];
     this.blocks.push({ u, z, age: 0, life: LIFE / Math.sqrt(this.#narrow) });
     events.push({ type: 'block', u, z, dir: 1 });
-    if (visitor) this.#asked.set(way ? this.#slots[way.r.slot]!.id : 0, u);
     // It turns off a little before the block. With no other way it runs up to it and looks again.
     if (way && !this.#replan(way.r, Math.max(Math.floor(way.r.at) + 1, way.i - 2)) && !this.#replan(way.r, Math.floor(way.r.at) + 1)) {
       this.#reserve(way.r.path.splice(way.i), 0);
@@ -137,13 +128,10 @@ export class Arena {
     return events;
   }
   /** The same, so many dots in front of a runner. */
-  ahead(r: Runner, dots: number, visitor = false): ArenaEvent[] {
+  ahead(r: Runner, dots: number): ArenaEvent[] {
     const p = r.path[Math.floor(r.at) + 1 + dots];
-    return p ? this.drop(p.u, p.z, visitor) : [];
+    return p ? this.drop(p.u, p.z) : [];
   }
-
-  /** Somebody waits: the next message starts now. */
-  hurry(): void { for (const s of this.#slots) s.wait = Math.min(s.wait, 0.1); }
 
   head(r: Runner): Point {
     const i = Math.max(0, Math.min(Math.floor(r.at), r.path.length - 2));
@@ -240,7 +228,7 @@ export class Arena {
       this.delivered++;
       slot.id = 0;
       slot.next = 1;
-      slot.wait = (1.6 + 2 * this.#random()) / this.#narrow;
+      slot.wait = 0.4 + this.#random();
     }
     events.push({ type: r.dir === 1 ? 'stored' : 'home', ...r.path.at(-1)!, dir: r.dir });
   }

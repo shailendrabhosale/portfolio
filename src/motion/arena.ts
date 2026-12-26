@@ -1,4 +1,4 @@
-import { Arena, type ArenaEvent, type Runner } from './arena-model';
+import { Arena, type ArenaEvent } from './arena-model';
 import { age, draw, nearest, react, TALL, type Board, type Look, type Rgb, type Scene } from './arena-draw';
 import { lattice } from './grid-sim';
 import { parseHex } from './hex';
@@ -6,13 +6,11 @@ import { onModeChange } from './mode';
 import { pace } from './pace';
 
 /** What the messages have to go around, and how much room it wants. */
-const SOLID = '.eyebrow, .tagline, .btn, .facts, .na-l, .na .kernel, .hud, .motion-here';
+const SOLID = '.eyebrow, .tagline, .btn, .facts, .na-l, .na .kernel, .hud';
 const ROOM = 7;
-const SHOW = 8; // seconds until the page drops a block itself, once, for a visitor who hasn't
-const ANSWER = 6; // seconds: usually a message is past the block after one, but it can be hit and start again
 
 /** Runs the messages across the first screen. `live: false` paints one still moment. */
-export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, delay = 0, answer: () => void = () => {}): void {
+export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, delay = 0): void {
   const canvas = host.querySelector<HTMLCanvasElement>('[data-arena]');
   const hud = host.querySelector<HTMLElement>('.hud');
   const g = canvas?.getContext('2d');
@@ -27,9 +25,6 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
   let last = 0; // when the last picture was drawn; 0 after a pause
   let light = false; // fewer pixels on a slow machine
   let seen = true;
-  let wanted = false; // a block to drop in front of the next message that has room for one
-  let alone = SHOW + delay;
-  let owed = Infinity; // seconds until the visitor gets the answer in any case
 
   const paint = () => { if (scene) draw(g, board, look, scene); };
   const colors = () => {
@@ -43,31 +38,17 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     if (!scene) return;
     const { arena: a } = scene;
     react(scene, look, events);
-    if (owed < Infinity && (owed < 0 || events.some((e) => e.type === 'past'))) { owed = Infinity; answer(); }
     for (const [name, el] of counts) {
       const text = String(name === 'stored' ? a.stored.size : a[name]).padStart(3, '0');
       if (el && el.textContent !== text) el.textContent = text;
     }
-  };
-  /** In front of the message that arrives first, so the answer comes soon. */
-  const block = () => {
-    if (!scene) return;
-    const { arena: a } = scene, left = (r: Runner) => r.path.length - r.at;
-    const r = a.runners.filter((q) => q.state === 'run' && left(q) > 14).sort((p, q) => q.dir - p.dir || left(p) - left(q))[0];
-    const events = r ? a.ahead(r, 5, true) : [];
-    if (!events.length && !wanted) a.hurry();
-    wanted = !events.length;
-    if (!wanted) owed = ANSWER;
-    play(events);
   };
   const frame = (now: number) => {
     // Small steps, so messages keep their speed when pictures come slowly.
     let time = last ? Math.min(1, (now - last) / 1000) : 0.016;
     last = now;
     if (scene) {
-      for (; time > 0; time -= 0.05) { const dt = Math.min(0.05, time); play(scene.arena.step(dt)); age(scene, dt); alone -= dt; owed -= dt; }
-      if (alone < 0) { alone = Infinity; wanted = true; }
-      if (wanted) block();
+      for (; time > 0; time -= 0.05) { const dt = Math.min(0.05, time); play(scene.arena.step(dt)); age(scene, dt); }
       paint();
     }
     raf = 0;
@@ -134,13 +115,15 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
   host.addEventListener('click', (e) => {
     if (!scene || !(e.target instanceof Element)) return;
     const { arena: a } = scene;
-    if (e.target.closest('[data-drop]')) { alone = Infinity; block(); return; }
+    if (e.target.closest('[data-drop]')) {
+      const r = a.runners.find((q) => q.state === 'run' && q.path.length - q.at > 12);
+      if (r) play(a.ahead(r, 5));
+      return;
+    }
     if (e.target.closest('a, button, .na-c, .kernel') || String(getSelection())) return;
     const home = canvas.getBoundingClientRect();
     const p = nearest(board, e.clientX - home.left, e.clientY - home.top);
-    const events = a.drop(p.u, p.z, true);
-    if (events.length) { alone = Infinity; owed = ANSWER; }
-    play(events);
+    play(a.drop(p.u, p.z));
   }, { signal });
   document.addEventListener('visibilitychange', wake, { signal });
   const io = new IntersectionObserver((entries) => { seen = entries.at(-1)?.isIntersecting ?? true; wake(); });
