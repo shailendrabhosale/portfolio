@@ -37,7 +37,10 @@ const nav = [
     border-bottom: 1px solid var(--line);
   }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.75rem; }
-  .brand { display: inline-flex; align-items: center; min-height: 44px; }
+  /* This small, the gaps between the tiles have to be whole pixels of the screen, or they come out gray: tiles of 14, less one on each side. */
+  .brand { --k-size: 42px; --k-gap: 1px; display: inline-flex; align-items: center; min-height: 44px; }
+  @media (min-resolution: 2dppx) { .brand { --k-gap: 0.5px; } }
+  @media (resolution: 1.5dppx), (resolution: 3dppx) { .brand { --k-gap: calc(2px / 3); } }
   ul { display: flex; gap: clamp(0.4rem, 2vw, 1.4rem); list-style: none; align-items: center; }
   a:not(.brand) {
     display: inline-flex; align-items: center; min-height: 44px;
