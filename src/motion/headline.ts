@@ -24,14 +24,14 @@ export function nextTile(tile: string): string {
   return tile.replace('dots', 'lines');
 }
 
-const BACK: Record<Way, Way> = { r: 'l', l: 'r', u: 'd', d: 'u', c: 'a', a: 'c', x: 'z', z: 'x' };
+const BACK: Record<Way, Way> = { r: 'l', l: 'r', u: 'd', d: 'u', c: 'a', a: 'c' };
 
 /** Where a pattern stands on its way through a tile: -1 about to come in, 0 in place, 1 gone. Corners turn around their
  *  inner corner (transform-origin in name-art.css), so the letter keeps its outline while they move. */
 export function through(way: Way, p: number): string {
   if (way === 'c' || way === 'a') return `rotate(${way === 'c' ? TURN * p : -TURN * p}deg)`;
-  const x = 'rx'.includes(way) ? 1 : 'lz'.includes(way) ? -1 : 0;
-  const y = 'dx'.includes(way) ? 1 : 'uz'.includes(way) ? -1 : 0;
+  const x = way === 'r' ? 1 : way === 'l' ? -1 : 0;
+  const y = way === 'd' ? 1 : way === 'u' ? -1 : 0;
   return `translate(${x * AWAY * p}%, ${y * AWAY * p}%)`;
 }
 
@@ -39,7 +39,7 @@ export function through(way: Way, p: number): string {
 export function pushed(tile: string, natural: Way, dx: number, dy: number): Way {
   const [shape = '', fill] = tile.split('-');
   const pick = (along: number, there: Way): Way => (along === 0 ? natural : along > 0 ? there : BACK[there]);
-  if (shape === 'di' || shape === 'lo' || shape === 'hi') return pick(dx + dy, 'x');
+  if (shape === 'di' || shape === 'lo' || shape === 'hi') return pick(dy || dx, 'd');
   if (shape !== 'sq' && shape !== 'up') { // clockwise around the inner corner?
     const right = shape.endsWith('r') ? 1 : -1, down = shape.at(-2) === 'b' ? 1 : -1;
     return pick(right * dy - down * dx, 'c');

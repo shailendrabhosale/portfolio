@@ -332,18 +332,21 @@ describe('the name in tiles', () => {
     expect(nextTile('tl-solid')).toBe('tl-solid');
     expect(nextTile(nextTile('up-lines'))).toBe('up-lines');
     expect(through('r', -1)).toBe('translate(-106%, 0%)');
-    expect(through('z', 1)).toBe('translate(-106%, -106%)');
+    expect(through('u', 1)).toBe('translate(0%, -106%)');
     expect(through('c', -1)).toBe('rotate(-92deg)');
     expect(through('a', 1)).toBe('rotate(-92deg)');
     const h = LAST_NAME[1]!.cells.filter((c) => c.fill !== 'solid').sort((a, b) => a.step - b.step);
     expect(h.map((c) => c.at + c.way).join(' '), 'one ribbon runs through the H').toBe('00d 10a 11r 12c 22d');
+    const n = FIRST_NAME[6]!.cells.filter((c) => ['di', 'lo', 'hi'].includes(c.shape));
+    expect(n.map((c) => c.at + c.way).join(' '), 'the slope of the N moves as one column').toBe('01d 11d 21d');
   });
   it('moves tiles with the hand, lines only along themselves', () => {
     expect(pushed('sq-solid', 'r', -9, 3)).toBe('l');
     expect(pushed('sq-dots', 'r', 2, 9)).toBe('d');
     expect(pushed('up-lines', 'd', 30, -1)).toBe('u');
     expect(pushed('up-lines', 'd', 30, 0), 'straight across: its own way').toBe('d');
-    expect(pushed('di-lines', 'x', -5, 1)).toBe('z');
+    expect(pushed('di-lines', 'd', 9, -1), 'the N keeps to its own upright way').toBe('u');
+    expect(pushed('lo-dots', 'd', -5, 0)).toBe('u');
     // Around a bend: right over the top of the S is clockwise, whichever way the bend is drawn.
     for (const [tile, dx, dy] of [['tl-lines', 9, 0], ['tr-lines', 9, 0], ['btr-dots', 0, 9], ['br-solid', -9, 0], ['bl-lines', 0, -9]] as const) expect(pushed(tile, 'a', dx, dy), tile).toBe('c');
   });;
