@@ -42,14 +42,17 @@ export function flow(root: ParentNode, animated: () => boolean, signal: AbortSig
       return new Promise((resolve) => {
         const t0 = performance.now();
         const frame = (now: number) => {
+          const seen = svg.getClientRects().length > 0; // not once the phone is turned, and Safari throws on a line it doesn't draw
           const t = Math.min(1, Math.max(0, (now - t0) / (MOVE_MS * reach)));
           const eased = t < 0.5 ? 2 * t * t : 1 - (1 - t) * (1 - t) * 2;
           const along = eased * reach;
-          const p = path.getPointAtLength(length * (step.back ? 1 - along : along));
-          dot.setAttribute('cx', p.x.toFixed(1));
-          dot.setAttribute('cy', p.y.toFixed(1));
-          if (t < 1 && !signal.aborted && animated()) return void requestAnimationFrame(frame);
-          if (step.lost && animated()) {
+          if (seen) {
+            const p = path.getPointAtLength(length * (step.back ? 1 - along : along));
+            dot.setAttribute('cx', p.x.toFixed(1));
+            dot.setAttribute('cy', p.y.toFixed(1));
+          }
+          if (t < 1 && seen && !signal.aborted && animated()) return void requestAnimationFrame(frame);
+          if (step.lost && seen && animated()) {
             dot.classList.add('lost');
             pulseFrom(dot, 0.7);
             setTimeout(() => dot.remove(), 450);

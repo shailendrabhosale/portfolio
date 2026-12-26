@@ -135,9 +135,10 @@ test('the diagram is stacked, easy to read, and plays on a phone', async ({ page
   for (const b of await page.locator('[data-flow-send]').all()) expect((await b.boundingBox())!.height, 'room for a thumb').toBeGreaterThanOrEqual(44);
   await page.getByRole('button', { name: 'Send, but lose the reply' }).tap();
   await expect(page.locator('.tall .packet').first(), 'the message travels in the drawing on screen').toBeAttached();
+  await page.setViewportSize({ width: 844, height: 390 }); // turned while it travels
+  await expect(page.locator('.arch svg.wide'), 'on its side there is room for the wide one').toBeVisible();
   await expect(page.locator('[data-flow-stat=attempts]')).toHaveText('2', { timeout: 20_000 });
   await expect(page.locator('[data-flow-stat=rows]')).toHaveText('1');
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect(page.locator('.arch svg.wide'), 'on its side there is room for the wide one').toBeVisible();
+  await expect(page.locator('[data-flow-send][aria-disabled]'), 'both buttons work again').toHaveCount(0, { timeout: 20_000 });
   expect(problems).toEqual([]);
 });
