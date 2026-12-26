@@ -76,7 +76,9 @@ export function courier(signal: AbortSignal): () => void {
     called = i;
     // The logo may still be opening out of the same square. Then it has its own movement.
     if (i === signs.length && core.closest<HTMLElement>('.kernel')?.dataset['state'] !== 'done') return;
-    (i === signs.length ? core : signs[i])?.animate([{ transform: 'none' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });
+    // The big square dips, like the one in the name: any larger and it would cover the tiles around it.
+    const [el, peak] = i === signs.length ? [core, { transform: 'scale(.82)', offset: 0.35 }] : [signs[i], { transform: 'scale(1.5)', offset: 0.3 }];
+    el?.animate([{ transform: 'none' }, peak, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });
   };
   const frame = (now: number) => {
     const dt = seconds(last, now);
