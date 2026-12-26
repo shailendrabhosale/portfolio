@@ -5,10 +5,17 @@ import { MODES, open } from './open';
 test.skip(({ isMobile }) => !isMobile, 'for touch screens');
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1')); });
 
-/** A finger that moves over the glass, through the browser's own gesture handling. Only Chromium can be asked for one. */
+/** A finger that moves over the glass, step by step. Only Chromium can be asked for one. Its ready-made scroll gesture is
+ *  no use here: it moves the finger, but on this phone profile it never scrolls the page, wherever it starts. */
 const swipe = async (page: Page, x: number, y: number, dx: number, dy: number) => {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.synthesizeScrollGesture', { x, y, xDistance: dx, yDistance: dy, speed: 700, preventFling: true, gestureSourceType: 'touch' });
+  const cdp = await page.context().newCDPSession(page), steps = 24;
+  const at = (i: number) => [{ x: x + (dx * i) / steps, y: y + (dy * i) / steps }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 };
 const box = async (page: Page, at: string) => (await page.locator(at).first().boundingBox())!;
