@@ -5,8 +5,8 @@ const TURN = 1000;
 const EASE = 'cubic-bezier(0.6, 0, 0.1, 1)';
 /** Small enough while it turns that its corners stay clear of the tiles around it. */
 const SPIN = [
-  { transform: 'scale(1) rotate(0deg)', fill: 'var(--hot)' }, { transform: 'scale(.62) rotate(40deg)', offset: 0.2 },
-  { transform: 'scale(.62) rotate(320deg)', offset: 0.8 }, { transform: 'scale(1) rotate(360deg)' },
+  { transform: 'scale(1) rotate(0deg)', fill: 'var(--hot)' }, { transform: 'scale(.72) rotate(40deg)', offset: 0.2 },
+  { transform: 'scale(.72) rotate(320deg)', offset: 0.8 }, { transform: 'scale(1) rotate(360deg)' },
 ];
 const KINDS = ['.pm', '.badge', '.kernel[data-play="view"]'];
 
