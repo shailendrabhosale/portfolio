@@ -99,7 +99,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     // The same dots as the backdrop, which fills the screen while this scrolls: they match at the top of the page.
     const dots = lattice(w, document.querySelector('.backdrop')?.clientHeight || innerHeight, sharpness());
     const top = home.top + scrollY;
-    const fade = h < home.height - 1 ? 3 * dots.cell : 0; // the section is longer than the picture: no messages there
+    const fade = Math.min(3 * dots.cell, 67); // the 4.2rem below the section or the screen: no messages there
     const first = Math.ceil((top + 9 - dots.y0) / dots.cell);
     const rows = Math.floor((top + h - fade - 6 - dots.y0) / dots.cell) - first;
     if (rows < 3) return;
