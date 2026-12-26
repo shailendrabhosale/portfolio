@@ -2,7 +2,7 @@
 
 The handoff between sessions, laptop and cloud. Overwrite it, don't append: history lives in git.
 
-- **Updated:** 2026-12-24
+- **Updated:** 2026-12-25
 - **Works now:** the site is live at shailu.is-a.dev. Everything on `main` is deployed: the name as animated tiles from edge to edge, messages that race over the background's dots and route around the text and the visitor's blocks, a slow current of light in the dot grid, a pixel font and commands for the small print, four color modes, the Kernel logo.
 - **In progress:** nothing.
 - **Next:** swap in the updated resume, `public/Shailendra_Bhosale.pdf`. Then `npm run verify`.
@@ -12,6 +12,9 @@ The handoff between sessions, laptop and cloud. Overwrite it, don't append: hist
 ## Decisions
 | Date | Decision | Why | What it costs |
 |---|---|---|---|
+| 2026-12-25 | Every letter of the name follows the Kernel's rules: lines run around its bends without a break, and patterns stand on both sides of it, never all on one | The N read as an n, the E as a block, stripes stopped at random, and letters with one plain side looked unfinished | Seven more tile shapes (`bends.ts`), drawn at build time only |
+| 2026-12-25 | The name keeps its motion, with four finishing touches: the first S takes part in every run, patterns flow along the stroke, corners turn around their inner corner, and tiles follow the direction of the pointer without skipping any | The S stood still after its first visit, neighbors slid against each other, and a quick hand jumped over tiles. A version where the light painted the whole name was tried and dropped: too loud | The S in the name has its own markup instead of `Kernel.astro` |
+| 2026-12-25 | The favicon opens the two mouths of the S by 18% of a tile; nothing else changes | In a tab they closed up and the S read as a block | Two of its nine tiles differ from the logo |
 | 2026-12-24 | The resume keeps its own file name; `/resume.pdf` redirects to it | Recruiters download a file with a name on it | One rule in `_redirects` to keep in step |
 | 2026-12-24 | The headline is SHAILENDRA over BHOSALE drawn from the Kernel's tiles, readable (unlit) from the first paint | One visual system; nobody waits for an animation to read the name | About 0.5 KB of JS and 1.4 KB of HTML |
 | 2026-12-24 | Square corners, hairlines and plain words instead of boxes, chips and labels above every heading | The tiles are the one loud thing; the rest stays quiet | The status card became a short list of facts |

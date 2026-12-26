@@ -257,6 +257,34 @@ test('pointing at the name slides new tiles in and cleans up after itself', asyn
   expect(problems).toEqual([]);
 });
 
+test('a quick hand leaves no gap: every tile on its way takes its turn', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a pointer');
+  await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
+  const problems = await open(page, { motion: 'on' });
+  const row = page.locator('h1 .na-row').first();
+  const box = (await row.boundingBox())!;
+  const y = box.y + box.height / 6; // the top tiles of the first line
+  // Resting between the two lines keeps new runs from starting; one that is under way needs up to two seconds.
+  await page.mouse.move(box.x + 4, box.y + box.height + 3);
+  await page.waitForTimeout(2500);
+  await expect(page.locator('h1 .na-x + .na-x')).toHaveCount(0, { timeout: 15_000 });
+  // Written down as it happens: on a slow machine the first tiles are done before the hand arrives.
+  await row.evaluate((el) => new MutationObserver((all) => { for (const m of all) if (m.addedNodes.length) (m.target as HTMLElement).dataset['touched'] = ''; }).observe(el, { childList: true, subtree: true }));
+  await page.mouse.move(box.x + 4, y);
+  await page.mouse.move(box.x + box.width - 4, y, { steps: 6 }); // about five tiles between two events
+  await expect(row.locator('.na-c[data-at^="0"]:not([data-touched])')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('the first S moves like every other letter, on every visit', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('intro-seen', '1'));
+  const problems = await open(page, { motion: 'on' });
+  const s = page.locator('h1 .kernel');
+  await expect(s.locator('.na-c[data-at="01"]'), 'its stripes turn into dots').toHaveAttribute('data-t', 'sq-dots', { timeout: 15_000 });
+  await expect(s.locator('.k-core'), 'its square stays').toHaveCount(1);
+  expect(problems).toEqual([]);
+});
+
 test('S turns into B on hover', async ({ page, isMobile }) => {
   test.skip(isMobile, 'no hover on touch screens');
   await open(page, { motion: 'off' });

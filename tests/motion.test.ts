@@ -3,7 +3,7 @@ import { pace, struggling } from '../src/motion/pace';
 import { GridSim, STRIDE, WAVE_SECONDS, lattice } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
-import { direction, nextTile } from '../src/motion/headline';
+import { nextTile, pushed, through } from '../src/motion/headline';
 import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
 import { current } from '../src/motion/backdrop';
 import { parseHex } from '../src/motion/hex';
@@ -209,20 +209,29 @@ describe('helpers', () => {
 
 describe('the name in tiles', () => {
   const LETTERS = [...FIRST_NAME, ...LAST_NAME];
-  it('spells the name after its S', () => {
-    expect(FIRST_NAME.map((l) => l.char).join('')).toBe('HAILENDRA');
+  it('spells the name', () => {
+    expect(FIRST_NAME.map((l) => l.char).join('')).toBe('SHAILENDRA');
     expect(LAST_NAME.map((l) => l.char).join('')).toBe('BHOSALE');
   });
-  it('gives every letter one light, tiles inside its grid and no tile twice', () => {
+  it('gives every letter one light, tiles inside its grid and no tile twice, and only the initials stay hot', () => {
     for (const { char, cols, cells } of LETTERS) {
       expect(cells.filter((c) => c.core), char).toHaveLength(1);
       expect(new Set(cells.map((c) => c.at)).size, char).toBe(cells.length);
       for (const c of cells) expect(Number(c.at[1]), char).toBeLessThan(cols);
     }
+    expect([FIRST_NAME, LAST_NAME].map((n) => n.filter((l) => l.cells.some((c) => c.hot)).map((l) => l.char).join(''))).toEqual(['S', 'B']);
+  });
+  it('writes every letter in one go: the light always comes from a tile it has just crossed', () => {
+    for (const { char, cells } of LETTERS) {
+      for (const c of cells.filter((x) => x.step > 0)) {
+        const from = cells.filter((o) => o.step === c.step - 1 && Math.abs(Number(o.at[0]) - Number(c.at[0])) + Math.abs(Number(o.at[1]) - Number(c.at[1])) === 1);
+        expect(from.length, `${char} ${c.at}`).toBeGreaterThan(0);
+      }
+    }
   });
   it('is as wide as the style sheet says, so each line fills the screen', () => {
-    const width = (line: readonly { cols: number }[], first = 0) => line.reduce((w, l) => w + l.cols + 0.6, first) - 0.6;
-    expect(width(FIRST_NAME, 3.6), 'with the S').toBeCloseTo(32.4);
+    const width = (line: readonly { cols: number }[]) => line.reduce((w, l) => w + l.cols + 0.6, 0) - 0.6;
+    expect(width(FIRST_NAME)).toBeCloseTo(32.4);
     expect(width(LAST_NAME)).toBeCloseTo(23.6);
   });
   it('only ever shows tiles that are on the sheet', () => {
@@ -233,10 +242,31 @@ describe('the name in tiles', () => {
       for (let i = 0; i < 3; i++) { expect(ids).toContain(tile); tile = nextTile(tile); }
     }
   });
-  it('keeps solid tiles, swaps patterns and slides along the lines', () => {
+  it('balances every letter: solid tiles hold it, patterns stand on both sides', () => {
+    for (const { char, cols, cells } of LETTERS) {
+      expect(cells.some((c) => c.fill === 'solid'), char).toBe(true);
+      expect(cells.filter((c) => c.fill === 'dots').length, char).toBeLessThanOrEqual(2);
+      expect(cells.some((c) => c.fill !== 'solid' && c.at.endsWith('0')), `${char}, left`).toBe(!'DB'.includes(char)); // their stem is the solid side
+      if (cols === 3) expect(cells.some((c) => c.fill !== 'solid' && !c.at.endsWith('0')), `${char}, right`).toBe(true);
+    }
+  });
+  it('swaps patterns, keeps solid tiles and flows along the stroke', () => {
     expect(nextTile('tl-solid')).toBe('tl-solid');
     expect(nextTile(nextTile('up-lines'))).toBe('up-lines');
-    expect(direction('up-dots', 1)).toEqual([0, 1]);
-    expect(direction('sq-lines', 2)).toEqual([-1, 0]);
+    expect(through('r', -1)).toBe('translate(-106%, 0%)');
+    expect(through('z', 1)).toBe('translate(-106%, -106%)');
+    expect(through('c', -1)).toBe('rotate(-92deg)');
+    expect(through('a', 1)).toBe('rotate(-92deg)');
+    const h = LAST_NAME[1]!.cells.filter((c) => c.fill !== 'solid').sort((a, b) => a.step - b.step);
+    expect(h.map((c) => c.at + c.way).join(' '), 'one ribbon runs through the H').toBe('00d 10a 11r 12c 22d');
   });
+  it('moves tiles with the hand, lines only along themselves', () => {
+    expect(pushed('sq-solid', 'r', -9, 3)).toBe('l');
+    expect(pushed('sq-dots', 'r', 2, 9)).toBe('d');
+    expect(pushed('up-lines', 'd', 30, -1)).toBe('u');
+    expect(pushed('up-lines', 'd', 30, 0), 'straight across: its own way').toBe('d');
+    expect(pushed('di-lines', 'x', -5, 1)).toBe('z');
+    // Around a bend: right over the top of the S is clockwise, whichever way the bend is drawn.
+    for (const [tile, dx, dy] of [['tl-lines', 9, 0], ['tr-lines', 9, 0], ['btr-dots', 0, 9], ['br-solid', -9, 0], ['bl-lines', 0, -9]] as const) expect(pushed(tile, 'a', dx, dy), tile).toBe('c');
+  });;
 });

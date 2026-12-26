@@ -1,16 +1,21 @@
-/** The name in tiles. The Kernel's hot square sends a light through the letters: it lights each one and
- *  slides new patterns into its tiles. All times in milliseconds. */
+/** The name in tiles. The Kernel's hot square sends a light through the letters, its own S first: it lights each one
+ *  and slides new patterns into its tiles, along the stroke. The pointer does the same to every tile it crosses, in the
+ *  direction it moves. All times in milliseconds. */
+import type { Way } from '../logo/letters';
+
 const T = {
   letter: 105,      // from one letter to the next
   tile: 55,         // from one tile to the next inside a letter
   slide: 620,
   cool: 1100,       // hot back to ink
   lead: 660,        // the square has grown and the S has begun to open
+  press: 460,       // a hot square dips when the light leaves it
   rest: 3800,       // between two runs of the light
   stir: 420,        // between two single tiles that change on their own, plus up to as much again
 };
 const EASE = 'cubic-bezier(0.45, 0, 0.12, 1)';
 const AWAY = 106;   // percent: just past the clipped edge of a tile
+const TURN = 92;    // degrees: the same for a corner
 
 /** Lines become dots and dots become lines. Solid tiles stay solid: they hold the letter's shape together. */
 export function nextTile(tile: string): string {
@@ -18,65 +23,91 @@ export function nextTile(tile: string): string {
   return tile.replace('dots', 'lines');
 }
 
-/** Lines slide along themselves, so they flow instead of flickering. The rest alternates. */
-export function direction(tile: string, turn: number): readonly [number, number] {
-  const sign = turn % 2 ? 1 : -1;
-  if (tile.startsWith('up')) return [0, sign];
-  if (tile.startsWith('sq')) return [sign, 0];
-  return turn % 4 < 2 ? [sign, 0] : [0, sign];
+const BACK: Record<Way, Way> = { r: 'l', l: 'r', u: 'd', d: 'u', c: 'a', a: 'c', x: 'z', z: 'x' };
+
+/** Where a pattern stands on its way through a tile: -1 about to come in, 0 in place, 1 gone. Corners turn around their
+ *  inner corner (transform-origin in name-art.css), so the letter keeps its outline while they move. */
+export function through(way: Way, p: number): string {
+  if (way === 'c' || way === 'a') return `rotate(${way === 'c' ? TURN * p : -TURN * p}deg)`;
+  const x = 'rx'.includes(way) ? 1 : 'lz'.includes(way) ? -1 : 0;
+  const y = 'dx'.includes(way) ? 1 : 'uz'.includes(way) ? -1 : 0;
+  return `translate(${x * AWAY * p}%, ${y * AWAY * p}%)`;
+}
+
+/** The way a tile goes when the pointer crosses it by (dx, dy): with the hand, but lines only along themselves. */
+export function pushed(tile: string, natural: Way, dx: number, dy: number): Way {
+  const [shape = '', fill] = tile.split('-');
+  const pick = (along: number, there: Way): Way => (along === 0 ? natural : along > 0 ? there : BACK[there]);
+  if (shape === 'di' || shape === 'lo' || shape === 'hi') return pick(dx + dy, 'x');
+  if (shape !== 'sq' && shape !== 'up') { // clockwise around the inner corner?
+    const right = shape.endsWith('r') ? 1 : -1, down = shape.at(-2) === 'b' ? 1 : -1;
+    return pick(right * dy - down * dx, 'c');
+  }
+  if (fill === 'lines') return shape === 'up' ? pick(dy, 'd') : pick(dx, 'r');
+  return Math.abs(dx) >= Math.abs(dy) ? pick(dx, 'r') : pick(dy, 'd');
 }
 
 export function headline(root: ParentNode, signal: AbortSignal): { light: () => void } | null {
   const art = root.querySelector<HTMLElement>('.na');
   const mark = art?.querySelector<HTMLElement>('.kernel');
-  if (!art || !mark) return null;
-  // The light runs along both lines at once; the second one starts two letters later.
-  const letters = [...art.querySelectorAll('.na-row')].flatMap((row, line) =>
-    [...row.querySelectorAll('.na-l')].map((l, i) => ({ cells: [...l.querySelectorAll<HTMLElement>('.na-c')], at: (i + 2 * line) * T.letter })));
+  const square = mark?.querySelector<HTMLElement>('.k-core');
+  if (!art || !mark || !square) return null;
+  // The light runs along both lines at once; the second one starts three letters after the S.
+  const letters = [...art.querySelectorAll('.na-row')].flatMap((row, line) => [...row.children].map((l, i) => ({
+    cells: [...l.querySelectorAll<HTMLElement>('.na-c')], at: (i + 3 * line) * T.letter, kernel: l === mark,
+  })));
   const end = Math.max(...letters.map((l) => l.at));
   const moving = new Map<HTMLElement, () => void>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
-  let turn = 0;
+  let runs = 0;
   let seen = true;
   let over = false;
   let under: Element | null = null; // the tile the pointer is on
+  let hand: { x: number; y: number } | null = null;
 
   const later = (fn: () => void, ms: number) => {
     const id = setTimeout(() => { timers.delete(id); fn(); }, ms);
     timers.add(id);
   };
+  const pattern = (cell: HTMLElement) => !cell.dataset['t']?.endsWith('solid');
+  const natural = (cell: HTMLElement) => (cell.dataset['way'] ?? 'r') as Way;
+  const dip = (el: Element | null) => el?.animate([{ transform: 'none' }, { transform: 'scale(.78)', offset: 0.35 }, { transform: 'none' }], { duration: T.press, easing: 'ease-in-out' });
   const heat = (cell: HTMLElement) => cell.animate([{ color: 'var(--hot)', offset: 0 }], { duration: T.cool, easing: 'ease-in' });
 
   /** Slides the next pattern in and the old one out. `cover` leaves the old one lying underneath. */
-  const slide = (cell: HTMLElement, tile: string, cover = false) => {
+  const slide = (cell: HTMLElement, tile: string, way: Way, cover = false) => {
     const old = cell.querySelector<HTMLElement>('.na-x');
     if (!old || moving.has(cell)) return;
     const next = old.cloneNode(true) as HTMLElement;
     next.querySelector('use')?.setAttribute('href', `#t-${tile}`);
-    const [x, y] = direction(tile, turn++);
     const options = { duration: T.slide, easing: EASE, fill: 'both' } as const;
-    const runs = [next.animate([{ transform: `translate(${-x * AWAY}%, ${-y * AWAY}%)` }, { transform: 'none' }], options)];
-    if (!cover) runs.push(old.animate([{ transform: 'none' }, { transform: `translate(${x * AWAY}%, ${y * AWAY}%)` }], options));
+    const parts = [next.animate([{ transform: through(way, -1) }, { transform: through(way, 0) }], options)];
+    if (!cover) parts.push(old.animate([{ transform: through(way, 0) }, { transform: through(way, 1) }], options));
     const settle = () => {
       if (!moving.delete(cell)) return;
       old.remove();
-      for (const r of runs) r.cancel();
+      for (const a of parts) a.cancel();
       cell.dataset['t'] = tile;
       cell.dataset['lit'] = '';
     };
     if (cover && !('hot' in cell.dataset)) next.animate([{ color: 'var(--hot)', offset: 0 }, { color: 'var(--ink)' }], { duration: T.cool, easing: 'ease-in' });
     cell.append(next);
     moving.set(cell, settle);
-    runs[0]?.finished.then(settle, () => { /* settled early: motion was switched off */ });
+    parts[0]?.finished.then(settle, () => { /* settled early: motion was switched off */ });
   };
 
-  /** One run of the light from the Kernel to the last letter. */
+  /** One run of the light from the Kernel to the last letter. Patterns flow along the stroke, back again next time. */
   const run = () => {
-    letters.forEach(({ cells, at }) => later(() => {
+    if (mark.dataset['state'] !== 'done') return; // still opening
+    const back = runs++ % 2 === 1;
+    dip(square);
+    for (const { cells, at } of letters) later(() => {
       const core = cells.find((c) => 'core' in c.dataset);
-      if (core) heat(core);
-      cells.filter((c) => !c.dataset['t']?.endsWith('solid')).forEach((c, k) => later(() => slide(c, nextTile(c.dataset['t'] ?? '')), k * T.tile));
-    }, at));
+      if (core) { heat(core); if ('hot' in core.dataset) dip(core.firstElementChild); }
+      const flow = cells.filter(pattern).sort((a, b) => Number(a.dataset['step']) - Number(b.dataset['step']));
+      if (back) flow.reverse();
+      flow.forEach((c, k) => later(() => slide(c, nextTile(c.dataset['t'] ?? ''), back ? BACK[natural(c)] : natural(c)), k * T.tile));
+    }, at);
   };
   const rest = () => later(() => {
     if (seen && !over && !document.hidden) run();
@@ -84,39 +115,53 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   }, T.rest);
 
   /** Between the runs, one tile at a time changes its pattern, anywhere in the name. */
-  const loose = letters.flatMap((l) => l.cells).filter((c) => !c.dataset['t']?.endsWith('solid'));
+  const loose = letters.flatMap((l) => l.cells).filter(pattern);
   const stirring = () => later(() => {
     const cell = loose[Math.floor(Math.random() * loose.length)];
-    if (cell && seen && !over && !document.hidden) { heat(cell); slide(cell, nextTile(cell.dataset['t'] ?? '')); }
+    if (cell && seen && !over && !document.hidden) { heat(cell); slide(cell, nextTile(cell.dataset['t'] ?? ''), natural(cell)); }
     stirring();
   }, T.stir * (1 + Math.random()));
 
-  /** First visit: the light fills the unlit letters, then the runs begin. */
+  /** First visit: the S opens by itself while the light fills the unlit letters, then the runs begin. */
   const light = () => {
-    letters.forEach(({ cells, at }) => {
+    for (const { cells, at, kernel } of letters) {
+      if (kernel) continue;
       for (const c of cells) {
         const [r = 0, col = 0] = [...(c.dataset['at'] ?? '')].map(Number);
-        later(() => slide(c, c.dataset['t'] ?? '', true), T.lead + at + (col + Math.abs(r - 1)) * T.tile);
+        later(() => slide(c, c.dataset['t'] ?? '', natural(c), true), T.lead + at - T.letter + (col + Math.abs(r - 1)) * T.tile);
       }
-    });
+    }
     later(() => { art.dataset['state'] = 'done'; stirring(); }, T.lead + end + 4 * T.tile + T.slide + T.cool);
     rest();
   };
 
-  const touch = (e: PointerEvent) => {
-    if (art.dataset['state'] !== 'done' || !(e.target instanceof Element)) return;
-    const cell = e.target.closest<HTMLElement>('.na-c');
-    // A tile that slides in under a resting pointer counts as a new touch for the browser, not for us.
-    if (!cell || (cell === under && e.type === 'pointerover')) return;
+  const ready = () => art.dataset['state'] === 'done' && mark.dataset['state'] === 'done';
+  /** The tile at this point takes its turn, once each time the pointer comes to it. */
+  const touch = (x: number, y: number, dx: number, dy: number) => {
+    const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('.na-c') ?? null;
+    if (cell === under) return;
     under = cell;
-    if (!moving.has(cell)) heat(cell);
-    slide(cell, nextTile(cell.dataset['t'] ?? ''));
+    if (!cell || moving.has(cell)) return;
+    const tile = cell.dataset['t'] ?? '';
+    heat(cell);
+    slide(cell, nextTile(tile), pushed(tile, natural(cell), dx, dy));
   };
-  art.addEventListener('pointerover', touch, { signal });
-  art.addEventListener('pointerdown', touch, { signal });
-  art.addEventListener('pointerenter', () => { over = true; }, { signal });
-  art.addEventListener('pointerleave', () => { over = false; under = null; }, { signal });
-  mark.addEventListener('pointerenter', () => { if (art.dataset['state'] === 'done' && !moving.size) run(); }, { signal });
+  art.addEventListener('pointerenter', (e) => { over = true; hand = { x: e.clientX, y: e.clientY }; }, { signal });
+  art.addEventListener('pointerleave', () => { over = false; under = null; hand = null; }, { signal });
+  art.addEventListener('pointerdown', (e) => { if (ready()) { under = null; touch(e.clientX, e.clientY, 0, 0); } }, { signal });
+  art.addEventListener('pointermove', (e) => {
+    const from = hand ?? { x: e.clientX, y: e.clientY };
+    hand = { x: e.clientX, y: e.clientY };
+    if (!ready()) return;
+    // A quick hand jumps over tiles between two events, so walk the line in steps shorter than a tile.
+    const dx = hand.x - from.x, dy = hand.y - from.y;
+    const steps = Math.min(40, Math.max(1, Math.ceil(Math.hypot(dx, dy) / (square.offsetWidth * 0.6))));
+    for (let i = 1; i <= steps; i++) touch(from.x + (dx * i) / steps, from.y + (dy * i) / steps, dx, dy);
+  }, { signal, passive: true });
+  // The hot square of the S sends the light on request.
+  for (const type of ['pointerenter', 'pointerdown'] as const) {
+    square.addEventListener(type, () => { if (ready() && !moving.size) run(); }, { signal });
+  }
 
   const io = new IntersectionObserver((entries) => { seen = entries.at(-1)?.isIntersecting ?? true; });
   io.observe(art);
@@ -130,6 +175,6 @@ export function headline(root: ParentNode, signal: AbortSignal): { light: () => 
   }, { once: true });
 
   if ('intro' in document.documentElement.dataset) art.dataset['state'] = 'unlit';
-  else { rest(); stirring(); }
+  else { later(run, T.lead); rest(); stirring(); }
   return { light };
 }
