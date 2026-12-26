@@ -9,6 +9,8 @@ import { pace } from './pace';
 const SOLID = '.eyebrow, .tagline, .btn, .facts, .na-l, .na .kernel, .hud, .motion-here';
 const ROOM = 7;
 const SHOW = 8; // seconds until the page drops a block itself, once, for a visitor who hasn't
+const NEAR = [5, 6, 4, 7, 3]; // so many dots in front of a message a block may land
+const SOON = 0.3; // seconds a block waits for a dot with room around it; then a snug one will do
 const ANSWER = 6; // seconds: usually a message is past the block after one, but it can be hit and start again
 
 /** Runs the messages across the first screen. `live: false` paints one still moment. */
@@ -28,6 +30,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
   let light = false; // fewer pixels on a slow machine
   let seen = true;
   let wanted = false; // a block to drop in front of the next message that has room for one
+  let waited = 0; // seconds that block has waited
   let alone = SHOW + delay;
   let owed = Infinity; // seconds until the visitor gets the answer in any case
 
@@ -53,8 +56,10 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
   const block = () => {
     if (!scene) return;
     const { arena: a } = scene, left = (r: Runner) => r.path.length - r.at;
-    const r = a.runners.filter((q) => q.state === 'run' && left(q) > 14).sort((p, q) => q.dir - p.dir || left(p) - left(q))[0];
-    const events = r ? a.ahead(r, 5, true) : [];
+    let events: ArenaEvent[] = [];
+    if (!wanted) waited = 0;
+    for (const r of a.runners.filter((q) => q.state === 'run' && left(q) > 8).sort((p, q) => q.dir - p.dir || left(p) - left(q)))
+      for (const n of NEAR) if (!events.length) events = a.ahead(r, n, true, waited > SOON);
     if (!events.length && !wanted) a.hurry();
     wanted = !events.length;
     if (!wanted) owed = ANSWER;
@@ -65,8 +70,8 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     let time = last ? Math.min(1, (now - last) / 1000) : 0.016;
     last = now;
     if (scene) {
-      for (; time > 0; time -= 0.05) { const dt = Math.min(0.05, time); play(scene.arena.step(dt)); age(scene, dt); alone -= dt; owed -= dt; }
-      if (alone < 0) { alone = Infinity; wanted = true; }
+      for (; time > 0; time -= 0.05) { const dt = Math.min(0.05, time); play(scene.arena.step(dt)); age(scene, dt); alone -= dt; owed -= dt; waited += dt; }
+      if (alone < 0) { alone = Infinity; wanted = true; waited = 0; }
       if (wanted) block();
       paint();
     }
@@ -142,7 +147,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     if (e.target.closest('a, button, .na-c, .kernel') || String(getSelection())) return;
     const home = canvas.getBoundingClientRect();
     const p = nearest(board, e.clientX - home.left, e.clientY - home.top);
-    const events = a.drop(p.u, p.z, true);
+    const events = a.click(p.u, p.z);
     if (events.length) { alone = Infinity; owed = ANSWER; }
     play(events);
   }, { signal });

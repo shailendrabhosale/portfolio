@@ -180,6 +180,18 @@ describe('the messages on the first screen', () => {
     expect(snug.drop(20, 6).map((e) => e.type)).toEqual(['block']);
     expect(snug.drop(20, 7)).toEqual([]);
   });
+  it('answers a click on every free dot, close to the text or at the edge of the screen too', () => {
+    const board = (tight: (u: number, z: number) => boolean) => new Arena(40, 12, (_, z) => z > 6, dice(5), 0, tight);
+    const at = (a: Arena, u: number, z: number) => a.click(u, z).map((e) => [e.type, e.u, e.z]);
+    expect(board((_, z) => z > 5).drop(20, 6), 'a block of the page stays away').toEqual([]);
+    expect(at(board((_, z) => z > 5), 20, 6), 'the next dot has room').toEqual([['block', 20, 5]]);
+    expect(at(board((_, z) => z > 3), 20, 6), 'none around it has').toEqual([['block', 20, 6]]);
+    expect(at(board((_, z) => z > 5), 0, 3)).toEqual([['block', 2, 3]]);
+    expect(at(board((_, z) => z > 5), 40, 3)).toEqual([['block', 38, 3]]);
+    for (const [u, z] of [[20, 7], [-1, 3], [41, 3], [20, -1], [20, 13]] as const) expect(at(board(() => false), u, z), `${u}, ${z}`).toEqual([]);
+    const twice = board(() => false);
+    expect([at(twice, 20, 3).length, at(twice, 20, 3).length]).toEqual([1, 0]);
+  });
   it('takes no block on text or on a wall of light', () => {
     const { a } = page('laptop', 5);
     while (!a.runners.length) a.step(1 / 60);
