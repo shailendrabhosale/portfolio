@@ -83,11 +83,15 @@ const facts = [
     .hud { grid-row: 3; margin-top: 1.5rem; }
     .facts { grid-row: 4; margin-top: 1.75rem; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0.9rem 1.5rem; }
     .facts div:nth-child(-n + 2) { grid-column: 1 / -1; }
+    /* A thumb needs 44 pixels. Nobody sees them, and where the two areas meet the motion switch lies on top. */
+    .hud button { position: relative; }
+    .hud button::before { content: ''; position: absolute; inset: -6px -12px -24px; }
   }
 
   /* Phone: the header has no room for the motion switch, so it stands under the name, beside the counters. */
   @media (max-width: 46rem) {
     :global(.motion-here.motion-here.motion-here) { display: inline-flex; grid-area: 3 / 2; align-self: start; min-height: 32px; margin: calc(1.5rem - 7px) 0.65rem 0 0; position: relative; } /* on the line of the command */
+    :global(.motion-here.motion-here.motion-here)::before { content: ''; position: absolute; inset: -12px -8px 0; }
   }
 
   /* Wide: the facts and the counters stand beside the text. The name ends the screen, unless the
