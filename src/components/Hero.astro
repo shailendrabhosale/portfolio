@@ -47,6 +47,9 @@ const facts = [
   .intro { --screen: calc(100vh - 3.8rem); --side: 1rem; position: relative; overflow: hidden; overflow: clip visible; } /* the glow of the name runs on below */
   @supports (height: 100svh) { .intro { --screen: calc(100svh - 3.8rem); } }
   canvas { position: absolute; top: 0; left: 0; width: 100%; height: calc(min(100%, var(--screen)) + 4.2rem); pointer-events: none; will-change: transform; } /* a layer of its own, so the text is not drawn again with every picture */
+  /* A tap on a dot: no gray flash over the whole section, no zoom on the second one. Two fingers still zoom. */
+  .intro { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .intro :is(a, button) { -webkit-tap-highlight-color: color-mix(in srgb, var(--hot) 30%, transparent); }
   .top, h1 { position: relative; }
   h1 { margin-inline: var(--side); }
 
