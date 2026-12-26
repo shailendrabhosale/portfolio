@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pace, struggling } from '../src/motion/pace';
+import { pace, soon, struggling } from '../src/motion/pace';
 import { GridSim, STRIDE, WAVE_SECONDS, lattice } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
@@ -275,6 +275,11 @@ describe('the trail of the message down the page', () => {
   });
   it('draws nothing rather than a sheet when a number went wrong', () => {
     for (const [s, length] of [[2000, NaN], [NaN, 100], [NaN, NaN], [2000, -5]] as const) expect(way.trail(s, length, false)).toEqual([]);
+  });
+  it('draws the messages at most every 10 ms on a phone, and never slower than 60 a second', () => {
+    const drawn = (rate: number) => { let last = 0, n = 0; for (let i = 1; i <= rate * 10; i++) { const now = (i * 1000) / rate; if (!soon(last, now)) { last = now; n++; } } return n / 10; };
+    expect([60, 90, 120, 144].map((rate) => Math.round(drawn(rate)))).toEqual([60, 90, 60, 72]);
+    expect(soon(0, 3), 'the first one after a pause').toBe(false);
   });
   it('never divides by a time of zero', () => {
     expect(seconds(1000, 1000)).toBe(0.001);

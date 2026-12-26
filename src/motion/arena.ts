@@ -3,7 +3,7 @@ import { age, draw, nearest, react, REACH, TALL, type Board, type Look, type Rgb
 import { lattice, sharpness } from './grid-sim';
 import { parseHex } from './hex';
 import { onModeChange } from './mode';
-import { pace } from './pace';
+import { pace, soon } from './pace';
 
 /** What the messages have to go around, and how much room it wants. */
 const SOLID = '.eyebrow, .tagline, .btn, .facts, .na-l, .na .kernel, .hud, .motion-here';
@@ -24,6 +24,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
   let look: Look;
   let scene: Scene | undefined;
   let layout = '';
+  const touch = matchMedia('(pointer: coarse)').matches; // a phone or a tablet, on battery
   let raf = 0;
   let nap: ReturnType<typeof setTimeout> | undefined;
   let last = 0; // when the last picture was drawn; 0 after a pause
@@ -82,6 +83,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     if (!live || raf || !scene || signal.aborted) return;
     if (!seen || document.hidden) { last = 0; return; }
     raf = requestAnimationFrame((now) => {
+      if (touch && soon(last, now)) { raf = 0; wake(); return; }
       const wait = last ? pace(now - last) : 0;
       if (!wait) { frame(now); return; }
       if (!light) { light = true; size(); }
