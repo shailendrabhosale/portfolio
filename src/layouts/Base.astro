@@ -42,6 +42,8 @@ const jsonLd = {
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
     <meta name="author" content={profile.name} />
+    {/* Google Search Console checks this again now and then, so it has to stay. */}
+    <meta name="google-site-verification" content="NkwG-L5PAzGNjCHLtwQ-88VnnemQTRjjJVNBzM-swBI" />
     <meta name="theme-color" content="#0a0a0c" />
     <script is:inline src={firstPaint}></script>
     <link rel="preload" href={machineFont} as="font" type="font/woff2" crossorigin />
