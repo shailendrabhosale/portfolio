@@ -40,7 +40,11 @@ const tile = (u: number, z: number): Path2D => {
 
 export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena, sparks, rings }: Scene): void {
   const { cell } = b;
-  const tall = cell * TALL;
+  // Lines are whole pixels wide and start on one: between two they would be twice as wide at half the light.
+  const k = g.getTransform().a;
+  const whole = (v: number) => Math.round(v * k) / k, wide = (w: number) => Math.max(1, Math.round(w * k)) / k;
+  const on = (v: number, w: number) => whole(v - w / 2) + w / 2;
+  const tall = whole(cell * TALL), thin = wide(1), t = wide(2);
   const x = (u: number) => b.x0 + u * cell, y = (z: number) => b.y0 + z * cell;
   g.clearRect(0, 0, b.w, b.h);
 
@@ -50,19 +54,19 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     fade.addColorStop(0, css(color, a));
     fade.addColorStop(1, css(color, 0));
     g.beginPath();
-    for (let u = Math.ceil((cx - reach - b.x0) / cell); x(u) < cx + reach; u++) { g.moveTo(x(u), cy - reach); g.lineTo(x(u), cy + reach); }
-    for (let z = Math.ceil((cy - reach - b.y0) / cell); y(z) < cy + reach; z++) { g.moveTo(cx - reach, y(z)); g.lineTo(cx + reach, y(z)); }
+    for (let u = Math.ceil((cx - reach - b.x0) / cell); x(u) < cx + reach; u++) { const at = on(x(u), thin); g.moveTo(at, cy - reach); g.lineTo(at, cy + reach); }
+    for (let z = Math.ceil((cy - reach - b.y0) / cell); y(z) < cy + reach; z++) { const at = on(y(z), thin); g.moveTo(cx - reach, at); g.lineTo(cx + reach, at); }
     g.strokeStyle = fade;
-    g.lineWidth = 1;
+    g.lineWidth = thin;
     g.stroke();
   };
   const heads = arena.runners.filter((r) => r.state === 'run').map((r) => ({ r, at: arena.head(r), color: r.dir === 1 ? look.out : look.back }));
   for (const { at, color } of heads) lit(x(at.u), y(at.z), cell * 5.5, color, 0.5);
   for (const r of rings) {
-    const t = r.age / RING;
-    lit(x(r.u), y(r.z), cell * r.reach * (0.4 + 0.6 * settle(t)), r.color, 0.7 * (1 - t));
-    const d = cell * r.reach * settle(t);
-    g.strokeStyle = css(r.color, 0.8 * (1 - t) ** 2);
+    const p = r.age / RING;
+    lit(x(r.u), y(r.z), cell * r.reach * (0.4 + 0.6 * settle(p)), r.color, 0.7 * (1 - p));
+    const d = cell * r.reach * settle(p);
+    g.strokeStyle = css(r.color, 0.8 * (1 - p) ** 2);
     g.lineWidth = 1.5;
     g.strokeRect(x(r.u) - d / 2, y(r.z) - d / 2, d, d);
   }
@@ -85,7 +89,7 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
 
   // The message: the logo's square.
   for (const { at, color } of heads) {
-    const s = cell * 0.62, cx = x(at.u), cy = y(at.z) - tall / 2, reach = cell * 2.6;
+    const s = wide(cell * 0.62), cx = on(x(at.u), s), cy = on(y(at.z) - tall / 2, s), reach = cell * 2.6;
     const glow = g.createRadialGradient(cx, cy, 0, cx, cy, reach);
     glow.addColorStop(0, css(color, 0.5));
     glow.addColorStop(0.35, css(color, 0.15));
@@ -93,7 +97,7 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     g.fillStyle = glow;
     g.fillRect(cx - reach, cy - reach, 2 * reach, 2 * reach);
     g.fillStyle = css(mix(color, look.floor, 0.35));
-    g.fillRect(cx - s / 2, cy + s / 2 - 1, s, tall * 0.7);
+    g.fillRect(cx - s / 2, cy + s / 2, s, whole(tall * 0.7) - thin);
     g.fillStyle = css(mix(color, look.ink, 0.35));
     g.fillRect(cx - s / 2, cy - s / 2, s, s);
   }
@@ -119,9 +123,9 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     const fade = r.state === 'dead' ? 1 - r.tail / Math.max(1, r.path.length) : 1;
     // Straight stretches, from the tail to the head; the first and the last one reach past the edge of the screen.
     const stops: Point[] = [];
-    const place = (t: number): Point => {
-      const i = Math.min(Math.floor(t), r.path.length - 1), a = r.path[i], n = r.path[i + 1] ?? a;
-      return a && n ? { u: a.u + (n.u - a.u) * (t - i), z: a.z + (n.z - a.z) * (t - i) } : { u: 0, z: 0 };
+    const place = (s: number): Point => {
+      const i = Math.min(Math.floor(s), r.path.length - 1), a = r.path[i], n = r.path[i + 1] ?? a;
+      return a && n ? { u: a.u + (n.u - a.u) * (s - i), z: a.z + (n.z - a.z) * (s - i) } : { u: 0, z: 0 };
     };
     if (last <= r.tail || !r.path.length) return;
     stops.push(place(r.tail));
@@ -132,23 +136,24 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     stops.push(place(last));
     if (r.tail === 0) stops.unshift({ u: stops[0]!.u - r.dir * 2, z: stops[0]!.z });
     if (r.state === 'done') stops.push({ u: stops.at(-1)!.u + r.dir * 2, z: stops.at(-1)!.z });
-    const top = () => { g.beginPath(); stops.forEach((p, i) => (i ? g.lineTo(x(p.u), y(p.z) - tall) : g.moveTo(x(p.u), y(p.z) - tall))); };
+    const ridge = (z: number) => on(y(z) - tall, t);
+    const top = () => { g.beginPath(); stops.forEach((p, i) => (i ? g.lineTo(on(x(p.u), t), ridge(p.z)) : g.moveTo(on(x(p.u), t), ridge(p.z)))); };
     // The sheet of light under the edge. Both stay dim: the head of a message is the bright part.
     const sheet = (a: number) => {
       for (let i = 1; i < stops.length; i++) {
         const p = stops[i - 1]!, q = stops[i]!;
         if (Math.abs(p.u - q.u) < 0.001) continue;
-        const face = g.createLinearGradient(0, y(p.z) - tall, 0, y(p.z));
+        const edge = ridge(p.z), left = whole(Math.min(x(p.u), x(q.u))), face = g.createLinearGradient(0, edge, 0, edge + tall);
         face.addColorStop(0, css(color, 0.28 * a));
         face.addColorStop(1, css(color, 0.06 * a));
         g.fillStyle = face;
-        g.fillRect(Math.min(x(p.u), x(q.u)), y(p.z) - tall, Math.abs(x(p.u) - x(q.u)), tall);
+        g.fillRect(left, edge, whole(Math.max(x(p.u), x(q.u))) - left, tall);
       }
     };
     sheet(fade);
     g.lineJoin = 'miter';
     g.lineCap = 'butt';
-    for (const [w, a] of [[9, 0.05], [5, 0.1], [2, 0.45]] as const) {
+    for (const [w, a] of [[5 * t, 0.05], [3 * t, 0.1], [t, 0.45]] as const) {
       top();
       g.strokeStyle = css(color, a * fade);
       g.lineWidth = w;
@@ -161,7 +166,7 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     hot.addColorStop(1, css(mix(color, look.ink, 0.75), 0));
     top();
     g.strokeStyle = hot;
-    g.lineWidth = 2;
+    g.lineWidth = t;
     g.stroke();
   }
 }

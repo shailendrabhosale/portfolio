@@ -181,6 +181,16 @@ describe('the messages on the first screen', () => {
     expect(a.drop(10, 5)).toEqual([]);
     expect(a.drop(-3, 900)).toEqual([]);
   });
+  it('puts every dot in the middle of a screen pixel, at any zoom', () => {
+    for (const ratio of [1, 1.25, 1.5, 2]) for (const [w, h] of [[390, 844], [1088, 760], [1440, 900], [1920, 1080], [2560, 1440]] as const) {
+      const { cell, cols, rows, x0, y0 } = lattice(w, h, ratio);
+      expect(cell * ratio, `${w} at ${ratio}`).toBeCloseTo(Math.round(cell * ratio), 6);
+      for (const v of [x0, y0, x0 + 7 * cell]) expect((v * ratio) % 1).toBeCloseTo(0.5, 6);
+      expect(cols * rows).toBeLessThanOrEqual(4000);
+      expect(x0).toBeGreaterThan(0);
+      expect(x0 + (cols - 1) * cell).toBeLessThan(w);
+    }
+  });
   it('travels on the same dots as the background', () => {
     const sim = new GridSim();
     sim.resize(1440, 900);

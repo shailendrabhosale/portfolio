@@ -1,6 +1,6 @@
 import { Arena, type ArenaEvent, type Runner } from './arena-model';
 import { age, draw, nearest, react, TALL, type Board, type Look, type Rgb, type Scene } from './arena-draw';
-import { lattice } from './grid-sim';
+import { lattice, sharpness } from './grid-sim';
 import { parseHex } from './hex';
 import { onModeChange } from './mode';
 import { pace } from './pace';
@@ -85,7 +85,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
   };
 
   const size = () => {
-    const { w, h } = board, ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt((light ? 1.3e6 : 5e6) / (w * h)));
+    const { w, h } = board, ratio = Math.min(sharpness(), Math.sqrt((light ? 1.3e6 : 5e6) / (w * h)));
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -97,7 +97,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     const w = home.width, h = canvas.clientHeight;
     if (!w || !h) return;
     // The same dots as the backdrop, which fills the screen while this scrolls: they match at the top of the page.
-    const dots = lattice(w, document.querySelector('.backdrop')?.clientHeight || innerHeight);
+    const dots = lattice(w, document.querySelector('.backdrop')?.clientHeight || innerHeight, sharpness());
     const top = home.top + scrollY;
     const fade = h < home.height - 1 ? 3 * dots.cell : 0; // the section is longer than the picture: no messages there
     const first = Math.ceil((top + 9 - dots.y0) / dots.cell);

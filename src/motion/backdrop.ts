@@ -1,4 +1,4 @@
-import { GridSim, STRIDE } from './grid-sim';
+import { GridSim, STRIDE, sharpness } from './grid-sim';
 import { onPulse } from './pulse';
 import { onModeChange } from './mode';
 import { parseHex } from './hex';
@@ -155,12 +155,12 @@ export function backdrop(live: boolean, signal: AbortSignal): void {
     if (lost) return;
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const ratio = sharpness();
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uRes, w, h);
-    sim.resize(w, h);
+    sim.resize(w, h, ratio);
     paint();
     wake();
   };
