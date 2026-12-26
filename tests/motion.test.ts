@@ -311,6 +311,15 @@ describe('the name in tiles', () => {
       for (let i = 0; i < 3; i++) { expect(ids).toContain(tile); tile = nextTile(tile); }
     }
   });
+  it('sets the dots of a bend on the rows next door and lets none touch', () => {
+    for (const { id, d } of SHEET.filter((t) => t.id.endsWith('-dots'))) {
+      const dots = [...d.matchAll(/M([\d.-]+) ([\d.-]+)a([\d.]+) /g)].map((m) => ({ x: Number(m[1]) + Number(m[3]), y: Number(m[2]), r: Number(m[3]) }));
+      for (const [i, p] of dots.entries()) {
+        expect(Math.min(p.x, p.y, 100 - p.x, 100 - p.y) - p.r, `${id}: whole and inside the tile`).toBeGreaterThan(5.8);
+        for (const q of dots.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y) - p.r - q.r, id).toBeGreaterThan(3);
+      }
+    }
+  });
   it('balances every letter: solid tiles hold it, patterns stand on both sides', () => {
     for (const { char, cols, cells } of LETTERS) {
       expect(cells.some((c) => c.fill === 'solid'), char).toBe(true);
