@@ -3,6 +3,7 @@ import { profile } from '../data/site';
 import { resumeHref } from '../data/resume';
 import Kernel from './Kernel.astro';
 import ModeSwitch from './ModeSwitch.astro';
+import MotionToggle from './MotionToggle.astro';
 // One intro per page: on the home page it belongs to the name.
 const home = Astro.url.pathname === '/';
 const nav = [
@@ -21,6 +22,7 @@ const nav = [
       <ul>
         {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
         {resumeHref && <li><a class="cv" href={resumeHref}>Resume</a></li>}
+        <li class="mo"><MotionToggle /></li>
         <li class="ms"><ModeSwitch /></li>
       </ul>
     </nav>
@@ -43,6 +45,6 @@ const nav = [
   }
   a:not(.brand):hover { color: var(--ink); }
   .cv { color: var(--accent) !important; font-weight: 600; }
-  @media (max-width: 46rem) { li:nth-child(2), li:nth-child(3) { display: none; } }
-  .ms { margin-left: 0.3rem; }
+  @media (max-width: 46rem) { li:nth-child(2), li:nth-child(3), .mo { display: none; } } /* a phone has the motion switch under the name */
+  .mo { margin-inline: 0.3rem -0.6rem; }
 </style>

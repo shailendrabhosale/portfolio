@@ -4,7 +4,7 @@ const { class: cls } = Astro.props;
 ---
 {/* Invisible until the script runs, because without it there is no motion to switch off. */}
 <button type="button" class:list={['motion-toggle', cls]} data-motion-toggle aria-pressed="false" aria-label="Motion effects" title="Motion effects">
-  <span class="pips" aria-hidden="true"><i></i><i></i><i></i></span><span class="txt" aria-hidden="true">motion</span>
+  <span class="sign" aria-hidden="true"><i></i><i></i></span><span aria-hidden="true">motion</span>
 </button>
 
 <style>
@@ -14,11 +14,9 @@ const { class: cls } = Astro.props;
   }
   .motion-toggle:hover { color: var(--ink); }
   :global(html:not([data-motion])) .motion-toggle { visibility: hidden; }
-  .pips { display: inline-flex; gap: 3px; align-items: center; height: 12px; }
-  i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-  [aria-pressed='true'] i { background: var(--hot); }
-  [aria-pressed='true'] i:nth-child(1) { transform: translateY(3px); }
-  [aria-pressed='true'] i:nth-child(2) { transform: translateY(-3px); }
-  [aria-pressed='true'] i:nth-child(3) { transform: translateY(1px); }
-  [aria-pressed='false'] .txt { text-decoration: line-through; }
+  /* What a press does: pause, two bars, or play, a triangle in the steps of the pixel font */
+  .sign { display: flex; justify-content: space-between; width: 10px; height: 12px; }
+  i { width: 4px; background: currentColor; }
+  [aria-pressed='false'] i { display: none; }
+  [aria-pressed='false'] .sign { background: currentColor; clip-path: polygon(0 0, 33% 0, 33% 17%, 67% 17%, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 83%, 33% 83%, 33% 100%, 0 100%); }
 </style>
