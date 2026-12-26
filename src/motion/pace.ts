@@ -12,4 +12,7 @@ export function pace(took: number): number {
   load = Math.min(FULL, Math.max(0, load + (took > SLOW ? Math.min(4, took / SLOW) : -0.25)));
   return struggling() ? Math.min(1000, took) : 0;
 }
+/** Fast phones show 120 pictures a second, and half of them are enough here. `shown`: when the last one was drawn, 0 after
+ *  a pause. Time goes on, so nothing gets slower. 90 a second stay as they are. */
+export const soon = (shown: number, now: number): boolean => shown > 0 && now - shown < 10;
 export const struggling = (): boolean => load >= FULL;

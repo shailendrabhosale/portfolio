@@ -20,14 +20,19 @@ const smoother = (t: number): number => {
 
 interface Shock { x: number; y: number; age: number; power: number; radius: number }
 
+/** Pixels drawn per CSS pixel: those of the screen, up to two. */
+export const sharpness = (): number => Math.min(devicePixelRatio || 1, 2);
+
 /** Floats per dot sent to the GPU: x, y, vx, vy, energy, scale. */
 export const STRIDE = 6;
 
-/** Where the dots are on a screen of this size. The messages on the first screen travel on the same grid. */
-export function lattice(width: number, height: number): { cell: number; cols: number; rows: number; x0: number; y0: number } {
-  const cell = Math.max(CELL, Math.sqrt((width * height) / MAX_DOTS));
+/** Where the dots are on a screen of this size. The messages on the first screen travel on the same grid. `ratio`: screen
+ *  pixels per CSS pixel. Every dot stands in the middle of one, so all of them are equally sharp. */
+export function lattice(width: number, height: number, ratio = 1): { cell: number; cols: number; rows: number; x0: number; y0: number } {
+  const cell = Math.ceil(Math.max(CELL, Math.sqrt((width * height) / MAX_DOTS)) * ratio - 0.001) / ratio;
+  const on = (v: number) => (Math.floor(v * ratio) + 0.5) / ratio;
   const cols = Math.max(1, Math.floor(width / cell)), rows = Math.max(1, Math.floor(height / cell));
-  return { cell, cols, rows, x0: (width - (cols - 1) * cell) / 2, y0: (height - (rows - 1) * cell) / 2 };
+  return { cell, cols, rows, x0: on((width - (cols - 1) * cell) / 2), y0: on((height - (rows - 1) * cell) / 2) };
 }
 
 export class GridSim {
@@ -47,8 +52,8 @@ export class GridSim {
   #wave = { x: 0, y: 0, age: Infinity }; // the light that runs out from the logo
   #reach = 1;
 
-  resize(width: number, height: number): void {
-    const { cell, cols, rows, x0, y0 } = lattice(width, height);
+  resize(width: number, height: number, ratio = 1): void {
+    const { cell, cols, rows, x0, y0 } = lattice(width, height, ratio);
     this.cell = cell;
     this.cols = cols;
     this.rows = rows;

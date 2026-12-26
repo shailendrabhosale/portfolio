@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pace, struggling } from '../src/motion/pace';
+import { pace, soon, struggling } from '../src/motion/pace';
 import { GridSim, STRIDE, WAVE_SECONDS, lattice } from '../src/motion/grid-sim';
 import { MessageStore, plan } from '../src/motion/flow-model';
 import { resolveMotion } from '../src/motion/preference';
@@ -45,9 +45,16 @@ describe('message simulation', () => {
   it('only uses edges and nodes the diagram draws', () => {
     const svg = readFileSync('src/components/ArchDiagram.astro', 'utf8');
     for (const s of plan(new MessageStore(), 'm', true)) {
-      if (s.type === 'move') expect(svg).toContain(`data-edge="${s.edge}"`);
-      if (s.type === 'at') expect(svg).toContain(`data-node="${s.node}"`);
+      if (s.type === 'move') expect(svg.split(`data-edge="${s.edge}"`), 'in both drawings').toHaveLength(3);
+      if (s.type === 'at') expect(svg.split(`data-node="${s.node}"`), 'in both drawings').toHaveLength(3);
     }
+  });
+  it('shows the same boxes, arrows and words stacked on a phone', () => {
+    const [wide, tall] = readFileSync('src/components/ArchDiagram.astro', 'utf8').split('<svg ').slice(1).map((s) => s.split('</svg>')[0]!) as [string, string];
+    const words = (s: string) => [...s.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => m[1]);
+    const count = (s: string, what: RegExp) => s.match(what)?.length;
+    expect(words(tall)).toEqual(words(wide));
+    for (const what of [/<rect/g, /<ellipse/g, /marker-end/g, /class="dash"/g, /class="node hl"/g]) expect(count(tall, what), `${what}`).toBe(count(wide, what));
   });
 });
 
@@ -172,6 +179,26 @@ describe('the messages on the first screen', () => {
     const { a } = page('laptop', 5); // blocks of the page's own ask for nothing
     for (let i = 0; i < 60 * 30; i++) expect(a.step(1 / 60).some((e) => e.type === 'past')).toBe(false);
   });
+  it('gives a block more room than a message, unless there is none anywhere', () => {
+    const solid = (_: number, z: number) => z > 6;
+    const roomy = new Arena(40, 12, solid, dice(5), 0, (_, z) => z > 5);
+    expect([roomy.drop(20, 6), roomy.drop(20, 5).map((e) => e.type)]).toEqual([[], ['block']]);
+    const snug = new Arena(40, 12, solid, dice(5), 0, () => true);
+    expect(snug.drop(20, 6).map((e) => e.type)).toEqual(['block']);
+    expect(snug.drop(20, 7)).toEqual([]);
+  });
+  it('answers a click on every free dot, close to the text or at the edge of the screen too', () => {
+    const board = (tight: (u: number, z: number) => boolean) => new Arena(40, 12, (_, z) => z > 6, dice(5), 0, tight);
+    const at = (a: Arena, u: number, z: number) => a.click(u, z).map((e) => [e.type, e.u, e.z]);
+    expect(board((_, z) => z > 5).drop(20, 6), 'a block of the page stays away').toEqual([]);
+    expect(at(board((_, z) => z > 5), 20, 6), 'the next dot has room').toEqual([['block', 20, 5]]);
+    expect(at(board((_, z) => z > 3), 20, 6), 'none around it has').toEqual([['block', 20, 6]]);
+    expect(at(board((_, z) => z > 5), 0, 3)).toEqual([['block', 2, 3]]);
+    expect(at(board((_, z) => z > 5), 40, 3)).toEqual([['block', 38, 3]]);
+    for (const [u, z] of [[20, 7], [-1, 3], [41, 3], [20, -1], [20, 13]] as const) expect(at(board(() => false), u, z), `${u}, ${z}`).toEqual([]);
+    const twice = board(() => false);
+    expect([at(twice, 20, 3).length, at(twice, 20, 3).length]).toEqual([1, 0]);
+  });
   it('takes no block on text or on a wall of light', () => {
     const { a } = page('laptop', 5);
     while (!a.runners.length) a.step(1 / 60);
@@ -180,6 +207,16 @@ describe('the messages on the first screen', () => {
     expect(a.drop(behind.u, behind.z)).toEqual([]);
     expect(a.drop(10, 5)).toEqual([]);
     expect(a.drop(-3, 900)).toEqual([]);
+  });
+  it('puts every dot in the middle of a screen pixel, at any zoom', () => {
+    for (const ratio of [1, 1.25, 1.5, 2]) for (const [w, h] of [[390, 844], [1088, 760], [1440, 900], [1920, 1080], [2560, 1440]] as const) {
+      const { cell, cols, rows, x0, y0 } = lattice(w, h, ratio);
+      expect(cell * ratio, `${w} at ${ratio}`).toBeCloseTo(Math.round(cell * ratio), 6);
+      for (const v of [x0, y0, x0 + 7 * cell]) expect((v * ratio) % 1).toBeCloseTo(0.5, 6);
+      expect(cols * rows).toBeLessThanOrEqual(4000);
+      expect(x0).toBeGreaterThan(0);
+      expect(x0 + (cols - 1) * cell).toBeLessThan(w);
+    }
   });
   it('travels on the same dots as the background', () => {
     const sim = new GridSim();
@@ -233,8 +270,23 @@ describe('the trail of the message down the page', () => {
       }
     }
   });
+  it('covers its way once: pieces meet, never overlap and fill the corners', () => {
+    for (let s = 40; s <= way.length; s += 17) for (const back of [false, true]) {
+      const pieces = way.trail(s, 260, back);
+      for (const [i, p] of pieces.entries()) for (const q of pieces.slice(i + 1)) {
+        const across = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x), down = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y);
+        expect(Math.max(0, across) * Math.max(0, down), `at ${s}: no part twice as bright`).toBeLessThan(0.01);
+        if (q === pieces[i + 1]) expect(Math.min(across, down), `at ${s}: no gap`).toBeGreaterThan(-0.01);
+      }
+    }
+  });
   it('draws nothing rather than a sheet when a number went wrong', () => {
     for (const [s, length] of [[2000, NaN], [NaN, 100], [NaN, NaN], [2000, -5]] as const) expect(way.trail(s, length, false)).toEqual([]);
+  });
+  it('draws the messages at most every 10 ms on a phone, and never slower than 60 a second', () => {
+    const drawn = (rate: number) => { let last = 0, n = 0; for (let i = 1; i <= rate * 10; i++) { const now = (i * 1000) / rate; if (!soon(last, now)) { last = now; n++; } } return n / 10; };
+    expect([60, 90, 120, 144].map((rate) => Math.round(drawn(rate)))).toEqual([60, 90, 60, 72]);
+    expect(soon(0, 3), 'the first one after a pause').toBe(false);
   });
   it('never divides by a time of zero', () => {
     expect(seconds(1000, 1000)).toBe(0.001);
@@ -311,6 +363,15 @@ describe('the name in tiles', () => {
       for (let i = 0; i < 3; i++) { expect(ids).toContain(tile); tile = nextTile(tile); }
     }
   });
+  it('sets the dots of a bend on the rows next door and lets none touch', () => {
+    for (const { id, d } of SHEET.filter((t) => t.id.endsWith('-dots'))) {
+      const dots = [...d.matchAll(/M([\d.-]+) ([\d.-]+)a([\d.]+) /g)].map((m) => ({ x: Number(m[1]) + Number(m[3]), y: Number(m[2]), r: Number(m[3]) }));
+      for (const [i, p] of dots.entries()) {
+        expect(Math.min(p.x, p.y, 100 - p.x, 100 - p.y) - p.r, `${id}: whole and inside the tile`).toBeGreaterThan(5.8);
+        for (const q of dots.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y) - p.r - q.r, id).toBeGreaterThan(3);
+      }
+    }
+  });
   it('balances every letter: solid tiles hold it, patterns stand on both sides', () => {
     for (const { char, cols, cells } of LETTERS) {
       expect(cells.some((c) => c.fill === 'solid'), char).toBe(true);
@@ -323,18 +384,21 @@ describe('the name in tiles', () => {
     expect(nextTile('tl-solid')).toBe('tl-solid');
     expect(nextTile(nextTile('up-lines'))).toBe('up-lines');
     expect(through('r', -1)).toBe('translate(-106%, 0%)');
-    expect(through('z', 1)).toBe('translate(-106%, -106%)');
+    expect(through('u', 1)).toBe('translate(0%, -106%)');
     expect(through('c', -1)).toBe('rotate(-92deg)');
     expect(through('a', 1)).toBe('rotate(-92deg)');
     const h = LAST_NAME[1]!.cells.filter((c) => c.fill !== 'solid').sort((a, b) => a.step - b.step);
     expect(h.map((c) => c.at + c.way).join(' '), 'one ribbon runs through the H').toBe('00d 10a 11r 12c 22d');
+    const n = FIRST_NAME[6]!.cells.filter((c) => ['di', 'lo', 'hi'].includes(c.shape));
+    expect(n.map((c) => c.at + c.way).join(' '), 'the slope of the N moves as one column').toBe('01d 11d 21d');
   });
   it('moves tiles with the hand, lines only along themselves', () => {
     expect(pushed('sq-solid', 'r', -9, 3)).toBe('l');
     expect(pushed('sq-dots', 'r', 2, 9)).toBe('d');
     expect(pushed('up-lines', 'd', 30, -1)).toBe('u');
     expect(pushed('up-lines', 'd', 30, 0), 'straight across: its own way').toBe('d');
-    expect(pushed('di-lines', 'x', -5, 1)).toBe('z');
+    expect(pushed('di-lines', 'd', 9, -1), 'the N keeps to its own upright way').toBe('u');
+    expect(pushed('lo-dots', 'd', -5, 0)).toBe('u');
     // Around a bend: right over the top of the S is clockwise, whichever way the bend is drawn.
     for (const [tile, dx, dy] of [['tl-lines', 9, 0], ['tr-lines', 9, 0], ['btr-dots', 0, 9], ['br-solid', -9, 0], ['bl-lines', 0, -9]] as const) expect(pushed(tile, 'a', dx, dy), tile).toBe('c');
   });;

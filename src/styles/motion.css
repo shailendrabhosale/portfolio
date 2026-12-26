@@ -11,8 +11,8 @@
 html[data-motion='off'] { scroll-behavior: auto; }
 
 /* Scroll reveal */
-.m-wait { opacity: 0; transform: translateY(28px); }
-.m-in { transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.m-wait { opacity: 0; transform: translateY(12px); }
+.m-in { transition: 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); transition-property: opacity, transform; }
 @media print { .m-wait { opacity: 1; transform: none; } .backdrop, .courier { display: none; } }
 
 /* Card light: a tint on the surface plus a bright stretch of border near the pointer */

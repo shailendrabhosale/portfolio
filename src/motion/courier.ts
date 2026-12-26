@@ -1,4 +1,4 @@
-import { PIECES, Way, seconds, type Spot } from './courier-model';
+import { PIECES, Way, seconds, type Piece, type Spot } from './courier-model';
 
 /** The message that leads down the page: one hot square with a short trail of light. It follows the reader's scroll,
  *  stops at each command and lands in the big logo. It works only while it moves. */
@@ -36,13 +36,18 @@ export function courier(signal: AbortSignal): () => void {
   let raf = 0;
   let last = 0;
 
+  /** To whole pixels of the screen, so edges are sharp and two pieces meet without a seam. The way itself lies on them
+   *  too, or one stretch would be a pixel thicker than the next at 125%. */
+  const snap = (v: number) => Math.round(v * devicePixelRatio + 0.001) / devicePixelRatio; // the bit more: at 150% halves go one way
+  const even = (p: Spot): Spot => ({ x: snap(p.x), y: snap(p.y) });
+
   const measure = () => {
     const e = spot(letter), text = spot(signs[0]!.closest<HTMLElement>('.wrap')!);
     const stops = signs.map((el) => {
       const title = spot(el.parentElement!.nextElementSibling as HTMLElement);
-      return { ...middle(el), leave: title.y + title.h + 24 };
+      return { ...even(middle(el)), leave: title.y + title.h + 24 };
     });
-    way = new Way({ x: e.x + e.w / 2, y: e.y + e.h - 8 }, e.y + e.h + 10, Math.max(8, text.x - 28), stops, middle(core));
+    way = new Way(even({ x: e.x + e.w / 2, y: e.y + e.h - 8 }), snap(e.y + e.h + 10), Math.max(8, snap(text.x - 28)), stops, even(middle(core)));
     s = Math.min(s, way.length);
   };
   const goal = (): number => {
@@ -51,18 +56,19 @@ export function courier(signal: AbortSignal): () => void {
     return sent ? Math.max(to, way.out, Math.min(way.docks[0]!, way.goal(scrollY + innerHeight - 14))) : to;
   };
 
-  const box = (el: HTMLElement, x: number, y: number, w: number, h: number, light: number) => {
-    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${w.toFixed(1)}, ${h.toFixed(1)})`;
+  const box = (el: HTMLElement, { x, y, w, h, light }: Piece) => {
+    const left = snap(x), top = snap(y);
+    el.style.transform = `translate(${left}px, ${top}px) scale(${snap(x + w) - left}, ${snap(y + h) - top})`;
     el.style.opacity = light.toFixed(3);
   };
   const paint = () => {
     const at = way.place(s), size = 12;
-    head.style.transform = `translate(${(at.x - size / 2).toFixed(1)}px, ${(at.y - size / 2).toFixed(1)}px)`;
+    head.style.transform = `translate(${snap(at.x - size / 2)}px, ${snap(at.y - size / 2)}px)`;
     head.style.opacity = s < 6 || s > way.length - 1 ? '0' : '1'; // still in the letter, or part of the logo
     const light = way.trail(s, trail, back);
     pieces.forEach((el, i) => {
       const p = light[i];
-      if (p) box(el, p.x, p.y, p.w, p.h, p.light);
+      if (p) box(el, p);
       else el.style.opacity = '0';
     });
   };
@@ -73,7 +79,9 @@ export function courier(signal: AbortSignal): () => void {
     called = i;
     // The logo may still be opening out of the same square. Then it has its own movement.
     if (i === signs.length && core.closest<HTMLElement>('.kernel')?.dataset['state'] !== 'done') return;
-    (i === signs.length ? core : signs[i])?.animate([{ transform: 'none' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });
+    // The big square dips, like the one in the name: any larger and it would cover the tiles around it.
+    const [el, peak] = i === signs.length ? [core, { transform: 'scale(.82)', offset: 0.35 }] : [signs[i], { transform: 'scale(1.5)', offset: 0.3 }];
+    el?.animate([{ transform: 'none' }, peak, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });
   };
   const frame = (now: number) => {
     const dt = seconds(last, now);

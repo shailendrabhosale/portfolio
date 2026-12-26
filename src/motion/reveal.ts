@@ -25,7 +25,7 @@ export function reveal(root: ParentNode, signal: AbortSignal): void {
       if (!isIntersecting && !passed) continue;
       io.unobserve(el);
       if (!passed) {
-        el.style.transitionDelay = `${Math.min(order++, 5) * 70}ms`;
+        el.style.transitionDelay = `${Math.min(order++, 5) * 40}ms`;
         if (el.matches('.cmd')) type(el, 250);
       }
       el.classList.replace('m-wait', 'm-in');

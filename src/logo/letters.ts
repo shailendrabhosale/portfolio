@@ -18,9 +18,8 @@ export const SHEET = [
   ...BENDS.flatMap((s) => PATTERNS.map((f) => ({ id: `${s}-${f}`, d: bend(s, f) }))),
 ];
 
-/** How a tile is crossed: right, left, up, down, x down and z up the falling diagonal, or around its corner, clockwise or
- *  against it. */
-export type Way = 'r' | 'l' | 'u' | 'd' | 'x' | 'z' | 'c' | 'a';
+/** How a tile is crossed: right, left, up, down, or around its corner, clockwise or against it. */
+export type Way = 'r' | 'l' | 'u' | 'd' | 'c' | 'a';
 /** core: the tile that lights up when the light arrives. step: its place on the stroke. */
 export interface Cell { at: string; shape: Shape; fill: Fill; core: boolean; hot: boolean; step: number; way: Way }
 export interface Letter { char: string; cols: number; cells: Cell[] }
@@ -65,7 +64,7 @@ const toward = (from: string, to: string): Way =>
 const CLOCKWISE: Record<string, readonly [Way, Way]> = { tl: ['u', 'r'], tr: ['r', 'd'], br: ['d', 'l'], bl: ['l', 'u'] };
 
 function wayThrough(shape: Shape, enter: Way | undefined, leave: Way | undefined): Way {
-  if (shape === 'di' || shape === 'lo' || shape === 'hi') return 'x';
+  if (shape === 'di' || shape === 'lo' || shape === 'hi') return 'd'; // along the slope, two thirds of the tile would stand empty halfway
   const round = CLOCKWISE[shape.slice(-2)];
   if (round && shape !== 'up' && shape !== 'sq') return enter === round[0] || leave === round[1] ? 'c' : 'a';
   // Lines slide along themselves where the stroke allows it.

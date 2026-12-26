@@ -1,6 +1,6 @@
 /** Tiles that only the name needs, on top of shapes.ts. They are drawn at build time and never reach the browser as
  *  code: import this from letters.ts only. */
-import { CENTRE, GAP, range, round2 } from './tiles';
+import { CENTRE, GAP, range, ring, round2 } from './tiles';
 
 type Corner = 'tl' | 'tr' | 'br' | 'bl';
 type Pattern = 'lines' | 'dots';
@@ -28,10 +28,11 @@ function round(corner: Corner, fill: Pattern): string {
   const reach = S * Math.SQRT2;
   if (fill === 'dots') {
     return range(7, (j) => {
-      const r = (j + 0.5) * DOT, n = Math.max(1, Math.round((r * Math.PI) / 2 / DOT));
-      return range(n, (i) => at(r, ((i + 0.5) / n) * (Math.PI / 2)))
+      const r = (j + 0.5) * DOT, n = Math.round((r * Math.PI) / 2 / DOT);
+      const spots = r < S ? ring(r, DOT) : range(n, (i) => [r, (i + 0.5) / n] as const);
+      return spots.map(([q, a]) => at(q, (a * Math.PI) / 2))
         .filter(([x, y]) => r < S || Math.min(x, y, 100 - x, 100 - y) > GAP + DOT * 0.34).map(([x, y]) => disc(x, y)).join('');
-    }).join('');
+    }).join('') + disc(cx ? GAP + DOT / 2 : FAR - DOT / 2, cy ? GAP + DOT / 2 : FAR - DOT / 2);
   }
   const turn = cx === cy ? 1 : 0;
   const ends = (r: number): readonly [number, number] => (r <= S ? [0, Math.PI / 2] : [Math.acos(S / r), Math.asin(S / r)]);

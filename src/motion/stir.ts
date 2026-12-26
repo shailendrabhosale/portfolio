@@ -3,6 +3,11 @@
 const EVERY = 4000;
 const TURN = 1000;
 const EASE = 'cubic-bezier(0.6, 0, 0.1, 1)';
+/** Small enough while it turns that its corners stay clear of the tiles around it. */
+const SPIN = [
+  { transform: 'scale(1) rotate(0deg)', fill: 'var(--hot)' }, { transform: 'scale(.72) rotate(40deg)', offset: 0.2 },
+  { transform: 'scale(.72) rotate(320deg)', offset: 0.8 }, { transform: 'scale(1) rotate(360deg)' },
+];
 const KINDS = ['.pm', '.badge', '.kernel[data-play="view"]'];
 
 const any = <T>(list: readonly T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
@@ -23,7 +28,7 @@ export function stir(root: ParentNode, signal: AbortSignal): void {
       setTimeout(() => el.classList.remove('k-turn'), TURN);
     } else if (el.matches('.pm')) { // one tile of a project's mark spins, hot at first
       const tile = any([...el.children])?.firstElementChild;
-      tile?.animate([{ transform: 'rotate(0deg)', fill: 'var(--hot)' }, { transform: 'rotate(360deg)' }], options);
+      tile?.animate(SPIN, options);
     } else if (el.matches('.badge')) {
       el.firstElementChild?.animate([{ transform: 'none' }, { transform: 'scale(1.7) rotate(90deg)', offset: 0.5 }, { transform: 'rotate(180deg)' }], options);
     } else { // the small square in front of a list item

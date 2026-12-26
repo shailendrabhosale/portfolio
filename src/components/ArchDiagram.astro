@@ -1,14 +1,16 @@
 ---
 // ChatConnect V1 container view, drawn by hand (no image request, scales, themes with CSS vars).
+// Twice: beside each other on a laptop, stacked on a phone, where the wide one's words would be 4 pixels high.
+// The same boxes, arrows and words in both; only one is on screen, and only that one is read out.
+const title = 'ChatConnect V1 architecture';
+const desc = `The browser calls a Spring Cloud Gateway, which routes auth requests to auth-service and chat requests to
+chat-service. Each service owns its own PostgreSQL database. Services fetch auth-service's public keys (JWKS)
+to validate tokens themselves.`;
 ---
 <figure class="arch" data-flow>
-  <svg viewBox="0 0 740 300" role="img" aria-labelledby="arch-title arch-desc">
-    <title id="arch-title">ChatConnect V1 architecture</title>
-    <desc id="arch-desc">
-      The browser calls a Spring Cloud Gateway, which routes auth requests to auth-service and chat requests to
-      chat-service. Each service owns its own PostgreSQL database. Services fetch auth-service's public keys (JWKS)
-      to validate tokens themselves.
-    </desc>
+  <svg class="wide" viewBox="0 0 740 300" role="img" aria-labelledby="arch-title arch-desc">
+    <title id="arch-title">{title}</title>
+    <desc id="arch-desc">{desc}</desc>
     <defs>
       <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M0 0 L10 5 L0 10 z" class="head" />
@@ -33,6 +35,32 @@
     <g class="node" data-node="chat"><rect x="420" y="195" width="150" height="70" /><text x="495" y="222">chat-service</text><text class="sub" x="495" y="240">gapless seq</text><text class="sub" x="495" y="254">idempotent send</text></g>
     <g class="db"><path d="M620 52 a45 9 0 0 1 90 0 v38 a45 9 0 0 1 -90 0 z" /><ellipse cx="665" cy="52" rx="45" ry="9" /><text x="665" y="80">authdb</text></g>
     <g class="db" data-node="chatdb"><path d="M620 212 a45 9 0 0 1 90 0 v38 a45 9 0 0 1 -90 0 z" /><ellipse cx="665" cy="212" rx="45" ry="9" /><text x="665" y="240">chatdb</text></g>
+  </svg>
+  <svg class="tall" viewBox="0 0 300 352" role="img" aria-label={`${title}. ${desc.replace(/\s+/g, ' ')}`}>
+    <defs>
+      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" class="head" />
+      </marker>
+    </defs>
+
+    <g class="edge">
+      <line data-edge="client-gateway" x1="150" y1="48" x2="150" y2="72" marker-end="url(#ah2)" />
+      <path d="M110 142 C 110 168, 70 168, 70 194" marker-end="url(#ah2)" />
+      <path data-edge="gateway-chat" d="M190 142 C 190 168, 230 168, 230 194" marker-end="url(#ah2)" />
+      <line x1="70" y1="264" x2="70" y2="289" marker-end="url(#ah2)" />
+      <line data-edge="chat-chatdb" x1="230" y1="264" x2="230" y2="289" marker-end="url(#ah2)" />
+      <path class="dash" d="M200 264 C 200 290, 100 290, 100 268" marker-end="url(#ah2)" />
+    </g>
+    <text class="lbl" x="2" y="162">/api/auth/**</text>
+    <text class="lbl end" x="298" y="162">/api/chat/**</text>
+    <text class="lbl mid" x="150" y="302">JWKS</text>
+
+    <g class="node" data-node="client"><rect x="90" y="4" width="120" height="44" /><text x="150" y="24">Client</text><text class="sub" x="150" y="40">HTTPS</text></g>
+    <g class="node hl" data-node="gateway"><rect x="62" y="76" width="176" height="66" /><text x="150" y="98">gateway</text><text class="sub" x="150" y="116">routing · JWT check</text><text class="sub" x="150" y="132">timeouts · RFC 7807</text></g>
+    <g class="node"><rect x="2" y="198" width="136" height="66" /><text x="70" y="220">auth-service</text><text class="sub" x="70" y="238">RS256 · JWKS</text><text class="sub" x="70" y="254">refresh rotation</text></g>
+    <g class="node" data-node="chat"><rect x="162" y="198" width="136" height="66" /><text x="230" y="220">chat-service</text><text class="sub" x="230" y="238">gapless seq</text><text class="sub" x="230" y="254">idempotent send</text></g>
+    <g class="db"><path d="M25 302 a45 9 0 0 1 90 0 v38 a45 9 0 0 1 -90 0 z" /><ellipse cx="70" cy="302" rx="45" ry="9" /><text x="70" y="330">authdb</text></g>
+    <g class="db" data-node="chatdb"><path d="M185 302 a45 9 0 0 1 90 0 v38 a45 9 0 0 1 -90 0 z" /><ellipse cx="230" cy="302" rx="45" ry="9" /><text x="230" y="330">chatdb</text></g>
   </svg>
   <figcaption>V1 container view. Every service re-validates the JWT; no service reads another's database.</figcaption>
   <div class="sim">
@@ -60,6 +88,11 @@
   .sub { fill: var(--ink-3); font-size: 11px; font-weight: 400; }
   .lbl { fill: var(--ink-3); font-size: 11px; font-weight: 400; text-anchor: start; }
   .lbl.end { text-anchor: end; }
+  .tall { display: none; max-width: 22rem; margin-inline: auto; }
+  .tall .sub, .tall .mid { font-size: 12.5px; }
+  .tall .lbl:not(.mid) { font-size: 12px; }
+  .tall .mid { text-anchor: middle; }
+  @media (max-width: 47.99rem) { .wide { display: none; } .tall { display: block; } }
   .node rect, .db path, .db ellipse { transition: fill 0.25s ease, stroke 0.25s ease; }
   .node.hit rect { fill: var(--accent-soft); stroke: var(--hot); }
   .db.hit path, .db.hit ellipse { stroke-width: 3; }

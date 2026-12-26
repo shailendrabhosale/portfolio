@@ -61,14 +61,21 @@ export const stripes = (id: TileId): Lane[] => {
   const p = S / (n - 1 + duty);
   return range(n, (i) => ({ u: i / (n - 1), d: seg(id, i * p, (i + duty) * p) }));
 };
+/** The dots of one ring, as [radius, 0..1 along it]. The first and the last stand half a step from the edge, on the
+ *  rows of the tiles next door; the innermost ring is the one dot in the corner. */
+export const ring = (r: number, step: number): (readonly [number, number])[] => {
+  if (r < step) return [[step * Math.SQRT1_2, 0.5]];
+  const n = Math.round((r * Math.PI) / 2 / step), from = Math.asin(step / 2 / r) / (Math.PI / 2);
+  return range(n, (i) => [r, from + ((1 - 2 * from) * i) / (n - 1)] as const);
+};
 /** arc: dots keep their spacing around a corner instead of fanning out. */
 export const dots = (id: TileId, arc = false): Lane[] => {
   const n = 5, size = 0.34;
   const p = S / n;
   return range(n, (j) => {
     const r = (j + 0.5) * p;
-    const m = arc && ROUND[id] ? Math.max(1, Math.round((r * Math.PI) / 2 / p)) : n;
-    return { u: j / (n - 1), d: range(m, (i) => disc(at(id, r, (i + 0.5) / m), p * size)).join('') };
+    if (!arc || !ROUND[id]) return { u: j / (n - 1), d: range(n, (i) => disc(at(id, r, (i + 0.5) / n), p * size)).join('') };
+    return { u: j / (n - 1), d: ring(r, p).map(([q, a]) => disc(at(id, q, a), p * size)).join('') };
   });
 };
 

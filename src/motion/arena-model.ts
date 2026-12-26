@@ -42,14 +42,15 @@ export class Arena {
   #slots: Slot[];
   #asked = new Map<number, number>(); // the visitor's blocks: which message has to pass which column; 0 is whichever comes next
   #solid: Uint8Array;
+  #tight: Uint8Array;     // free for a message, but a block would run under the text beside it
   #taken: Uint8Array;     // reserved by a runner
   #clear: number[] = [];  // rows with nothing solid in them
   #random: () => number;
   #fault = 2.4;
   #narrow: number;        // 1 with room to pass, up to 4 with a single lane: blocks come less often and go sooner
 
-  /** `solid` tells which dots the page covers. */
-  constructor(cols: number, rows: number, solid: (u: number, z: number) => boolean = () => false, random: () => number = Math.random, delay = 0) {
+  /** `solid` tells which dots the page covers, `tight` where a block has no room. */
+  constructor(cols: number, rows: number, solid: (u: number, z: number) => boolean = () => false, random: () => number = Math.random, delay = 0, tight = solid) {
     this.cols = cols;
     this.rows = rows;
     this.#random = random;
@@ -60,6 +61,10 @@ export class Arena {
       for (let u = 0; u <= cols; u++) if (solid(u, z)) covered = this.#solid[this.#key(u, z)] = 1;
       if (!covered) this.#clear.push(z);
     }
+    // With no roomy row at all a block may stand anywhere: better a snug one than none.
+    this.#tight = this.#solid.slice();
+    const roomy = this.#clear.some((z) => { for (let u = 3; u < cols - 2; u++) if (!tight(u, z)) return true; return false; });
+    if (roomy) for (let z = 0; z <= rows; z++) for (let u = 0; u <= cols; u++) if (tight(u, z)) this.#tight[this.#key(u, z)] = 1;
     this.#narrow = Math.min(4, Math.max(1, 5 / Math.max(1, this.#clear.length)));
     const count = Math.min(4, Math.max(2, Math.round(this.#clear.length / 1.6))); // few at a time: the name leads
     this.#slots = Array.from({ length: count }, (_, i) => ({ id: 0, wait: delay + i * 0.7, next: 1 }));
@@ -113,8 +118,9 @@ export class Arena {
     return events;
   }
 
-  /** Drops a block on a dot. On a runner's nose it is a hit. A wall of light, the page or a full board takes none. */
-  drop(u: number, z: number, visitor = false): ArenaEvent[] {
+  /** Drops a block on a dot. On a runner's nose it is a hit. A wall of light, the page or a full board takes none.
+   *  `snug`: a dot close to the text will do. */
+  drop(u: number, z: number, visitor = false, snug = false): ArenaEvent[] {
     if (u < 0 || z < 0 || u > this.cols || z > this.rows || this.#solid[this.#key(u, z)]) return [];
     const events: ArenaEvent[] = [];
     let way: { r: Runner; i: number } | undefined;
@@ -126,7 +132,7 @@ export class Arena {
       if (r.state !== 'run' || i < head) return [];
       way = { r, i };
     }
-    if (u < 2 || u > this.cols - 2 || this.blocks.length >= MAX_BLOCKS || this.blocks.some((b) => b.u === u && b.z === z)) return [];
+    if ((!snug && this.#tight[this.#key(u, z)]) || u < 2 || u > this.cols - 2 || this.blocks.length >= MAX_BLOCKS || this.blocks.some((b) => b.u === u && b.z === z)) return [];
     this.blocks.push({ u, z, age: 0, life: LIFE / Math.sqrt(this.#narrow) });
     events.push({ type: 'block', u, z, dir: 1 });
     if (visitor) this.#asked.set(way ? this.#slots[way.r.slot]!.id : 0, u);
@@ -136,10 +142,21 @@ export class Arena {
     }
     return events;
   }
+  /** A visitor's click on a dot. Close to the text the block goes to the next dot with room around it, or stands there all
+   *  the same; at the edge of the screen, where messages start, it goes two columns in. */
+  click(u: number, z: number): ArenaEvent[] {
+    const inside = Math.max(2, Math.min(this.cols - 2, u));
+    if (inside !== u && u >= 0 && u <= this.cols && this.#free(u, z)) return this.click(inside, z);
+    if (this.#free(u, z) && this.#tight[this.#key(u, z)]) {
+      const next = [[u, z - 1], [u, z + 1], [u - 1, z], [u + 1, z]].find(([x, y]) => this.#free(x!, y!) && !this.#tight[this.#key(x!, y!)] && x! > 1 && x! < this.cols - 1);
+      if (next) return this.drop(next[0]!, next[1]!, true);
+    }
+    return this.drop(u, z, true, true);
+  }
   /** The same, so many dots in front of a runner. */
-  ahead(r: Runner, dots: number, visitor = false): ArenaEvent[] {
+  ahead(r: Runner, dots: number, visitor = false, snug = false): ArenaEvent[] {
     const p = r.path[Math.floor(r.at) + 1 + dots];
-    return p ? this.drop(p.u, p.z, visitor) : [];
+    return p ? this.drop(p.u, p.z, visitor, snug) : [];
   }
 
   /** Somebody waits: the next message starts now. */

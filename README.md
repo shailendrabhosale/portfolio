@@ -1,6 +1,6 @@
 # Portfolio · Shailendra Bhosale
 
-Static portfolio for backend / SDE-1 roles. Astro 7, a motion layer under 20 KB gzip (12 KB of it up front), strict CSP,
+Static portfolio for backend / SDE-1 roles. Astro 7, a motion layer under 21 KB gzip (12 KB of it up front), strict CSP,
 deployed to Cloudflare Pages from GitHub Actions.
 
 | Check | Where |

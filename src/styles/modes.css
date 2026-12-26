@@ -108,8 +108,11 @@ html[data-mode='neon'] .btn-primary { box-shadow: 0 0 24px color-mix(in srgb, va
 
 html[data-mode='terminal'] body::after { /* scanlines */
   content: ''; position: fixed; inset: 0; z-index: 60; pointer-events: none;
-  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px);
+  --scan: 1px; --rest: 3px; /* whole pixels of the screen at every zoom, or the lines turn out thick and thin by turns */
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0.14) 0 var(--scan), transparent var(--scan) var(--rest));
 }
+@media (resolution: 1.25dppx) { html[data-mode='terminal'] body::after { --scan: 0.8px; --rest: 3.2px; } }
+@media (resolution: 1.5dppx) { html[data-mode='terminal'] body::after { --scan: calc(2px / 3); --rest: calc(8px / 3); } }
 html[data-mode='terminal'] :is(h2, h3, h4) { font-family: var(--machine); font-weight: 400; letter-spacing: -0.02em; }
 html[data-mode='terminal'] h1:not(:has(.na))::after { content: '_'; content: '_' / ''; color: var(--accent); }
 html[data-mode='terminal'][data-motion='on'] h1:not(:has(.na))::after { animation: caret 1s steps(1) 4; } /* four blinks, then still */
