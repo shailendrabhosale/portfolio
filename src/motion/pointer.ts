@@ -1,6 +1,7 @@
 /** Pointer light on cards and magnetic buttons, after React Bits' SpotlightCard and Magnet (see NOTICE.md). */
 const REACH = 70;
 const PULL = 0.28;
+const MOST = 4;   // pixels a button moves; the gap to the next one is 11
 
 export function pointerEffects(root: ParentNode, signal: AbortSignal): void {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -40,10 +41,11 @@ export function pointerEffects(root: ParentNode, signal: AbortSignal): void {
       if (!r) return;
       const dx = px - (r.left - m.x + r.width / 2);
       const dy = py - (r.top - m.y + r.height / 2);
-      const outside = Math.hypot(Math.max(0, Math.abs(dx) - r.width / 2), Math.max(0, Math.abs(dy) - r.height / 2));
-      const force = outside > REACH ? 0 : PULL * (1 - outside / REACH);
-      m.tx = dx * force;
-      m.ty = dy * force;
+      // Only the button under the pointer answers, and it comes to rest on whole pixels, so its label stays sharp.
+      const over = Math.abs(dx) <= r.width / 2 && Math.abs(dy) <= r.height / 2;
+      const pull = (d: number) => (over ? Math.round(Math.max(-MOST, Math.min(MOST, d * PULL)) * devicePixelRatio) / devicePixelRatio : 0);
+      m.tx = pull(dx);
+      m.ty = pull(dy);
     });
   };
 
