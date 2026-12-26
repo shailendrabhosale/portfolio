@@ -30,7 +30,7 @@ html[data-motion='off'] { scroll-behavior: auto; }
 [data-motion='on'] [data-spot].m-lit::before, [data-motion='on'] [data-spot].m-lit::after { opacity: 1; }
 
 /* The message that leads down the page (courier.ts): a square and the pieces of its trail */
-.courier { position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none; }
+.courier { position: absolute; top: 0; left: 0; width: 100%; height: 0; overflow-x: clip; z-index: 5; pointer-events: none; } /* clipped sideways: in a window that just got narrower it still stands where the letter was */
 .courier i { position: absolute; top: 0; left: 0; width: 1px; height: 1px; transform-origin: 0 0; background: var(--hot); opacity: 0; forced-color-adjust: none; }
 .courier i:first-child { width: 12px; height: 12px; box-shadow: 0 0 14px color-mix(in srgb, var(--hot) 45%, transparent); }
 

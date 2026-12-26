@@ -5,6 +5,14 @@ export interface Spot { x: number; y: number }
 /** `leave`: once the reader's line is past this, the message moves on. */
 export interface Stop extends Spot { leave: number }
 
+export const PIECES = 18;
+/** One straight piece of the trail: a line two pixels thick. */
+export interface Piece extends Spot { w: number; h: number; light: number }
+
+/** Time between two pictures. A browser can give two of them the same time, and speed is way / time: 0 / 0 is NaN and
+ *  would stay NaN for the whole visit. So it is never 0. */
+export const seconds = (last: number, now: number): number => (last ? Math.min(0.05, Math.max(0.001, (now - last) / 1000)) : 0.016);
+
 const RISE = 22; // it turns in this far above a command, where nothing is written
 
 export class Way {
@@ -74,5 +82,21 @@ export class Way {
     }
     const leg = this.#legs[this.#stops.length], end = this.points.at(-1)!;
     return this.#over || !leg || line >= end.y ? this.length : leg.s + Math.max(0, line - leg.y);
+  }
+
+  /** The light behind the head, in straight pieces from the head backwards, cut at every corner. */
+  trail(s: number, length: number, back: boolean): Piece[] {
+    const out: Piece[] = [], step = Math.max(8, length / 12), sign = back ? 1 : -1;
+    for (let from = s, left = length; left >= 1 && out.length < PIECES;) {
+      const corner = back ? this.at.find((v) => v > from + 0.01) : this.at.findLast((v) => v < from - 0.01);
+      if (corner === undefined) break;
+      const to = from + sign * Math.min(step, left, Math.abs(corner - from));
+      const a = this.place(from), b = this.place(to), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
+      if (!(Math.min(w, h) < 0.5)) break; // a line, never a sheet
+      out.push({ x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, w: w + 2, h: h + 2, light: 0.75 * (left / length) });
+      left -= Math.abs(to - from);
+      from = to;
+    }
+    return out;
   }
 }

@@ -8,7 +8,7 @@ import { FIRST_NAME, LAST_NAME, SHEET } from '../src/logo/letters';
 import { current } from '../src/motion/backdrop';
 import { parseHex } from '../src/motion/hex';
 import { Arena } from '../src/motion/arena-model';
-import { Way } from '../src/motion/courier-model';
+import { PIECES, Way, seconds } from '../src/motion/courier-model';
 import { nearest } from '../src/motion/arena-draw';
 import { readFileSync } from 'node:fs';
 
@@ -217,6 +217,30 @@ describe('the message down the page', () => {
       expect(before).toBe(way.length);
     }
     expect(phone.place(phone.goal(3300)), 'the logo is far below: back to the margin first').toEqual({ x: 8, y: 3300 });
+  });
+});
+
+describe('the trail of the message down the page', () => {
+  const way = new Way({ x: 1300, y: 860 }, 880, 150, [{ x: 260, y: 1000, leave: 1090 }, { x: 260, y: 3000, leave: 3090 }], { x: 1000, y: 3200 });
+  it('is always a thin line of straight pieces, anywhere on the way, up and down', () => {
+    for (let s = 0; s <= way.length; s += 13) for (const length of [0, 0.5, 40, 260]) for (const back of [false, true]) {
+      const pieces = way.trail(s, length, back);
+      expect(pieces.length).toBeLessThanOrEqual(PIECES);
+      for (const p of pieces) {
+        expect(Math.min(p.w, p.h), `at ${s}, ${length} long`).toBeLessThanOrEqual(2.5);
+        expect(Math.max(p.w, p.h)).toBeLessThanOrEqual(24);
+        expect(p.light).toBeLessThanOrEqual(0.75);
+      }
+    }
+  });
+  it('draws nothing rather than a sheet when a number went wrong', () => {
+    for (const [s, length] of [[2000, NaN], [NaN, 100], [NaN, NaN], [2000, -5]] as const) expect(way.trail(s, length, false)).toEqual([]);
+  });
+  it('never divides by a time of zero', () => {
+    expect(seconds(1000, 1000)).toBe(0.001);
+    expect(seconds(1000, 990)).toBe(0.001);
+    expect(seconds(1000, 1016)).toBeCloseTo(0.016);
+    expect(seconds(1000, 9000)).toBe(0.05);
   });
 });
 
