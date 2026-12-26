@@ -106,7 +106,7 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     board = { w, h, cell: dots.cell, x0: dots.x0, y0: dots.y0 + first * dots.cell - top, fade };
     const boxes = [...host.querySelectorAll(SOLID)].map((el) => el.getBoundingClientRect()).filter((b) => b.width)
       .map((b) => [b.left - home.left - ROOM, b.right - home.left + ROOM, b.top - home.top - ROOM, b.bottom - home.top + ROOM + dots.cell * TALL] as const);
-    const now = [w, h, ...boxes.flat()].map(Math.round).join();
+    const now = [w, h, 100 * sharpness(), ...boxes.flat()].map(Math.round).join();
     if (now === layout) return;
     layout = now;
     size();

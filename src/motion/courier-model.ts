@@ -13,7 +13,7 @@ export interface Piece extends Spot { w: number; h: number; light: number }
  *  would stay NaN for the whole visit. So it is never 0. */
 export const seconds = (last: number, now: number): number => (last ? Math.min(0.05, Math.max(0.001, (now - last) / 1000)) : 0.016);
 
-const RISE = 22; // it turns in this far above a command, where nothing is written
+const RISE = 24; // it turns in this far above a command, where nothing is written
 
 export class Way {
   readonly points: Spot[] = [];
