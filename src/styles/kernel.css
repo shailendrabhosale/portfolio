@@ -1,7 +1,6 @@
 /* Kernel logo. Positions are classes, not style attributes, because the CSP blocks those. */
 .kernel { position: relative; display: inline-block; flex: none; width: var(--k-size, 40px); height: var(--k-size, 40px); }
-/* The drawing ends 3% before the edge. The clip stands halfway, or it would shave the last line where the two are rounded apart. */
-.k-cell { position: absolute; width: 33.3333%; height: 33.3333%; clip-path: inset(var(--k-gap, 1.5%)); }
+.k-cell { position: absolute; width: 33.3333%; height: 33.3333%; clip-path: inset(var(--k-gap, 3%)); }
 .k-cell[data-id^='1'] { top: 33.3333%; }
 .k-cell[data-id^='2'] { top: 66.6667%; }
 .k-cell[data-id^='0'] { top: 0; }
@@ -30,14 +29,14 @@ html[data-intro] .kernel[data-play='load'] .k-core { animation: k-dot 4s steps(1
 @keyframes k-dot { from { transform: scale(0.17); border-radius: 50%; } }
 
 /* S to B: the left column slides across, one row after the other. */
-.k-b { transform: translateX(-100%); }
+.k-b { transform: translateX(-106%); }
 [data-motion='on'] .kernel[data-state='done'] :is(.k-s, .k-b) { transition: transform 0.6s cubic-bezier(0.6, 0, 0.1, 1); }
 [data-motion='on'] .kernel [data-id='10'] :is(.k-s, .k-b) { transition-delay: 0.07s; }
 [data-motion='on'] .kernel [data-id='20'] :is(.k-s, .k-b) { transition-delay: 0.14s; }
 /* motion/stir.ts takes the same turn now and then, without a pointer. */
-.k-turn .k-s:has(+ .k-b) { transform: translateX(100%); }
+.k-turn .k-s:has(+ .k-b) { transform: translateX(106%); }
 .k-turn .k-b { transform: none; }
 @media (hover: hover) {
-  :is(.kernel, .brand):hover .k-s:has(+ .k-b) { transform: translateX(100%); }
+  :is(.kernel, .brand):hover .k-s:has(+ .k-b) { transform: translateX(106%); }
   :is(.kernel, .brand):hover .k-b { transform: none; }
 }

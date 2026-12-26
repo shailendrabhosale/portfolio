@@ -371,8 +371,8 @@ describe('the name in tiles', () => {
   it('swaps patterns, keeps solid tiles and flows along the stroke', () => {
     expect(nextTile('tl-solid')).toBe('tl-solid');
     expect(nextTile(nextTile('up-lines'))).toBe('up-lines');
-    expect(through('r', -1)).toBe('translate(-100%, 0%)');
-    expect(through('u', 1)).toBe('translate(0%, -100%)');
+    expect(through('r', -1)).toBe('translate(-106%, 0%)');
+    expect(through('u', 1)).toBe('translate(0%, -106%)');
     expect(through('c', -1)).toBe('rotate(-92deg)');
     expect(through('a', 1)).toBe('rotate(-92deg)');
     const h = LAST_NAME[1]!.cells.filter((c) => c.fill !== 'solid').sort((a, b) => a.step - b.step);

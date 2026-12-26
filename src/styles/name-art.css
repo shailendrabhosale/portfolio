@@ -16,7 +16,7 @@
 .na-l[data-cols='2'] { width: calc(2 * var(--t)); }
 .na-row .na-s { --k-size: calc(3 * var(--t)); }
 
-.na-c { position: absolute; top: 0; left: 0; width: var(--t); height: var(--t); clip-path: inset(1.5%); color: var(--ink); }
+.na-c { position: absolute; top: 0; left: 0; width: var(--t); height: var(--t); clip-path: inset(3%); color: var(--ink); }
 .na-c[data-hot] { color: var(--hot); }
 .na-c[data-at^='1'] { top: var(--t); }
 .na-c[data-at^='2'] { top: calc(2 * var(--t)); }
