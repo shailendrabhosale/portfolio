@@ -15,7 +15,7 @@ const T = {
   stir: 420,        // between two single tiles that change on their own, plus up to as much again
 };
 const EASE = 'cubic-bezier(0.45, 0, 0.12, 1)';
-const AWAY = 106;   // percent: just past the clipped edge of a tile
+const AWAY = 100;   // percent: one tile further, so the gap between two patterns is the gap between two tiles
 const TURN = 92;    // degrees: the same for a corner
 
 /** Lines become dots and dots become lines. Solid tiles stay solid: they hold the letter's shape together. */
