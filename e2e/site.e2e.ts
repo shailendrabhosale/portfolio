@@ -242,6 +242,46 @@ test('the name answers a block, and a message leads down to the logo', async ({ 
   expect(problems).toEqual([]);
 });
 
+test('the trail stays a line when the browser repeats a time, and the logo opens undisturbed', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Pictures come in pairs with the same time, as some browsers do.
+  await page.addInitScript(() => {
+    sessionStorage.setItem('intro-seen', '1');
+    const real = window.requestAnimationFrame.bind(window);
+    let time = 0, n = 0;
+    window.requestAnimationFrame = (fn) => real((t) => { if (n++ % 2 === 0) time = t; fn(time); });
+    const seen = window as unknown as { widest: number; pulses: string[] };
+    seen.widest = 0;
+    seen.pulses = [];
+    const look = () => {
+      for (const el of document.querySelectorAll('.courier i:not(:first-child)')) {
+        const b = el.getBoundingClientRect();
+        if (Number(getComputedStyle(el).opacity) > 0) seen.widest = Math.max(seen.widest, Math.min(b.width, b.height));
+      }
+      real(look);
+    };
+    real(look);
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const duration = (args[1] as KeyframeAnimationOptions | undefined)?.duration;
+      if (this.matches('#contact .k-core') && duration === 460) seen.pulses.push(this.closest<HTMLElement>('.kernel')!.dataset['state']!);
+      return animate.apply(this, args);
+    };
+  });
+  const problems = await open(page, { motion: 'on' });
+  await expect(page.locator('.courier')).toBeAttached();
+  await readThrough(page);
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect(page.locator('#contact .kernel')).toHaveAttribute('data-state', 'done', { timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  const seen = await page.evaluate(() => { const { widest, pulses } = window as unknown as { widest: number; pulses: string[] }; return { widest, pulses }; });
+  expect(seen.widest, 'a line, never a sheet').toBeGreaterThan(0);
+  expect(seen.widest).toBeLessThan(3.5);
+  expect(seen.pulses.filter((state) => state !== 'done')).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
 test('the motion switch is in reach: in the header, on a phone under the name', async ({ page }) => {
   await open(page, { motion: 'on' });
   for (const [width, at, not] of [[1366, 'header', '.intro'], [820, 'header', '.intro'], [390, '.intro', 'header'], [320, '.intro', 'header']] as const) {

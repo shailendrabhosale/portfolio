@@ -1,9 +1,8 @@
-import { Way, type Spot } from './courier-model';
+import { PIECES, Way, seconds, type Spot } from './courier-model';
 
 /** The message that leads down the page: one hot square with a short trail of light. It follows the reader's scroll,
  *  stops at each command and lands in the big logo. It works only while it moves. */
 const TRAIL = 260;    // pixels, at full speed
-const PIECES = 18;
 const LINE = 0.5;     // it stays at this height of the screen; near the end of the page it gets ahead, or it would never arrive
 
 /** Where an element is on the page. Not its box on screen: a block that waits to rise into place is moved down. */
@@ -60,28 +59,24 @@ export function courier(signal: AbortSignal): () => void {
     const at = way.place(s), size = 12;
     head.style.transform = `translate(${(at.x - size / 2).toFixed(1)}px, ${(at.y - size / 2).toFixed(1)}px)`;
     head.style.opacity = s < 6 || s > way.length - 1 ? '0' : '1'; // still in the letter, or part of the logo
-    // Straight pieces from the head backwards, cut at every corner
-    const step = Math.max(8, trail / 12), sign = back ? 1 : -1;
-    let from = s, left = trail;
-    for (const el of pieces) {
-      const corner = back ? way.at.find((v) => v > from + 0.01) : way.at.findLast((v) => v < from - 0.01);
-      const to = corner === undefined ? from : from + sign * Math.min(step, left, Math.abs(corner - from));
-      if (left < 1 || to === from) { el.style.opacity = '0'; continue; }
-      const a = way.place(from), b = way.place(to);
-      box(el, Math.min(a.x, b.x) - 1, Math.min(a.y, b.y) - 1, Math.abs(a.x - b.x) + 2, Math.abs(a.y - b.y) + 2, 0.75 * (left / trail));
-      left -= Math.abs(to - from);
-      from = to;
-    }
+    const light = way.trail(s, trail, back);
+    pieces.forEach((el, i) => {
+      const p = light[i];
+      if (p) box(el, p.x, p.y, p.w, p.h, p.light);
+      else el.style.opacity = '0';
+    });
   };
   /** The square it stands on takes the message. */
   const call = () => {
     const i = s > way.length - 1 ? signs.length : way.docks.findIndex((d) => Math.abs(d - s) < 1);
     if (i === called) return;
     called = i;
+    // The logo may still be opening out of the same square. Then it has its own movement.
+    if (i === signs.length && core.closest<HTMLElement>('.kernel')?.dataset['state'] !== 'done') return;
     (i === signs.length ? core : signs[i])?.animate([{ transform: 'none' }, { transform: 'scale(1.5)', offset: 0.3 }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });
   };
   const frame = (now: number) => {
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    const dt = seconds(last, now);
     last = now;
     const far = goal() - s;
     const step = Math.min(Math.abs(far), Math.min(3400, Math.max(110, Math.abs(far) * 5)) * dt);
@@ -98,7 +93,7 @@ export function courier(signal: AbortSignal): () => void {
   measure();
   s = goal(); // opened in the middle of the page: it is already there
   paint();
-  const ro = new ResizeObserver(() => { measure(); wake(); });
+  const ro = new ResizeObserver(() => { measure(); paint(); wake(); });
   ro.observe(document.body);
   addEventListener('scroll', wake, { signal, passive: true });
   signal.addEventListener('abort', () => { cancelAnimationFrame(raf); ro.disconnect(); layer.remove(); }, { once: true });
