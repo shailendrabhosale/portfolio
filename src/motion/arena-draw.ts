@@ -8,8 +8,9 @@ export interface Look { floor: Rgb; line: Rgb; ink: Rgb; out: Rgb; back: Rgb }
 export interface Spark { x: number; y: number; vx: number; vy: number; age: number; color: Rgb }
 export interface Ring extends Point { age: number; color: Rgb; reach: number }
 export interface Scene { arena: Arena; sparks: Spark[]; rings: Ring[] }
-/** Where dot (0, 0) is on the canvas, and how far apart the dots are. */
-export interface Board { w: number; h: number; cell: number; x0: number; y0: number }
+/** Where dot (0, 0) is on the canvas, and how far apart the dots are. `fade`: the picture runs out over this much at
+ *  the bottom, because the page goes on below it. */
+export interface Board { w: number; h: number; cell: number; x0: number; y0: number; fade?: number }
 
 const RING = 0.8; // seconds
 const SPARK = 0.8;
@@ -100,6 +101,16 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     const size = cell * 0.2 * (1 - s.age / SPARK) + 1;
     g.fillStyle = css(s.color, 1 - s.age / SPARK);
     g.fillRect(b.x0 + s.x * cell - size / 2, b.y0 + s.y * cell - size / 2, size, size);
+  }
+
+  if (b.fade) {
+    const out = g.createLinearGradient(0, b.h - b.fade, 0, b.h);
+    out.addColorStop(0, 'rgb(0 0 0 / 0)');
+    out.addColorStop(1, 'rgb(0 0 0 / 1)');
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = out;
+    g.fillRect(0, b.h - b.fade, b.w, b.fade);
+    g.globalCompositeOperation = 'source-over';
   }
 
   function wall(r: Runner): void {

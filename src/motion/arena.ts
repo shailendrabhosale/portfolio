@@ -99,10 +99,11 @@ export function arena(host: HTMLElement, live: boolean, signal: AbortSignal, del
     // The same dots as the backdrop, which fills the screen while this scrolls: they match at the top of the page.
     const dots = lattice(w, document.querySelector('.backdrop')?.clientHeight || innerHeight);
     const top = home.top + scrollY;
+    const fade = h < home.height - 1 ? 3 * dots.cell : 0; // the section is longer than the picture: no messages there
     const first = Math.ceil((top + 9 - dots.y0) / dots.cell);
-    const rows = Math.floor((top + h - 6 - dots.y0) / dots.cell) - first;
+    const rows = Math.floor((top + h - fade - 6 - dots.y0) / dots.cell) - first;
     if (rows < 3) return;
-    board = { w, h, cell: dots.cell, x0: dots.x0, y0: dots.y0 + first * dots.cell - top };
+    board = { w, h, cell: dots.cell, x0: dots.x0, y0: dots.y0 + first * dots.cell - top, fade };
     const boxes = [...host.querySelectorAll(SOLID)].map((el) => el.getBoundingClientRect()).filter((b) => b.width)
       .map((b) => [b.left - home.left - ROOM, b.right - home.left + ROOM, b.top - home.top - ROOM, b.bottom - home.top + ROOM + dots.cell * TALL] as const);
     const now = [w, h, ...boxes.flat()].map(Math.round).join();
