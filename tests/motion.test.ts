@@ -233,6 +233,16 @@ describe('the trail of the message down the page', () => {
       }
     }
   });
+  it('covers its way once: pieces meet, never overlap and fill the corners', () => {
+    for (let s = 40; s <= way.length; s += 17) for (const back of [false, true]) {
+      const pieces = way.trail(s, 260, back);
+      for (const [i, p] of pieces.entries()) for (const q of pieces.slice(i + 1)) {
+        const across = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x), down = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y);
+        expect(Math.max(0, across) * Math.max(0, down), `at ${s}: no part twice as bright`).toBeLessThan(0.01);
+        if (q === pieces[i + 1]) expect(Math.min(across, down), `at ${s}: no gap`).toBeGreaterThan(-0.01);
+      }
+    }
+  });
   it('draws nothing rather than a sheet when a number went wrong', () => {
     for (const [s, length] of [[2000, NaN], [NaN, 100], [NaN, NaN], [2000, -5]] as const) expect(way.trail(s, length, false)).toEqual([]);
   });

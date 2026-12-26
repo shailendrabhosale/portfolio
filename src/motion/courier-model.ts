@@ -84,17 +84,23 @@ export class Way {
     return this.#over || !leg || line >= end.y ? this.length : leg.s + Math.max(0, line - leg.y);
   }
 
-  /** The light behind the head, in straight pieces from the head backwards, cut at every corner. */
+  /** The light behind the head, in straight pieces from the head backwards, cut at every corner. They meet and never
+   *  overlap, or every joint would shine twice as bright; at a corner the one that ends there fills it. */
   trail(s: number, length: number, back: boolean): Piece[] {
     const out: Piece[] = [], step = Math.max(8, length / 12), sign = back ? 1 : -1;
-    for (let from = s, left = length; left >= 1 && out.length < PIECES;) {
+    for (let from = s, left = length, turned = 0; left >= 1 && out.length < PIECES;) {
       const corner = back ? this.at.find((v) => v > from + 0.01) : this.at.findLast((v) => v < from - 0.01);
       if (corner === undefined) break;
       const to = from + sign * Math.min(step, left, Math.abs(corner - from));
       const a = this.place(from), b = this.place(to), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
       if (!(Math.min(w, h) < 0.5)) break; // a line, never a sheet
-      out.push({ x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, w: w + 2, h: h + 2, light: 0.75 * (left / length) });
+      const turns = Math.abs(to - corner) < 0.01 ? 1 : 0, flat = w > h, on = flat ? Math.sign(b.x - a.x) : Math.sign(b.y - a.y);
+      const start = (flat ? a.x : a.y) + on * turned, end = (flat ? b.x : b.y) + on * turns;
+      const near = Math.min(start, end), long = Math.max(0, (end - start) * on);
+      out.push({ ...(flat ? { x: near, y: a.y - 1, w: long, h: 2 } : { x: a.x - 1, y: near, w: 2, h: long }), light: 0.75 * (left / length) });
       left -= Math.abs(to - from);
+      if (turns && this.docks.includes(corner)) break; // it came in on the same line: what is behind the turn is over
+      turned = turns;
       from = to;
     }
     return out;
