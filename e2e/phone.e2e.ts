@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './open';
+import { MODES, open } from './open';
 
 // What a recruiter does on a phone: tap, swipe, turn it. Runs in the android and iphone projects.
 test.skip(({ isMobile }) => !isMobile, 'for touch screens');
@@ -106,5 +106,38 @@ test('on its side: messages arrive, nothing sticks out, and the name is whole', 
     await expect(count).toHaveText('000'); // a new size starts over
     await expect.poll(async () => Number(await count.textContent()), { message: `${width}x${height}`, timeout: 30_000 }).toBeGreaterThan(0);
   }
+  expect(problems).toEqual([]);
+});
+
+test('the diagram is stacked, easy to read, and plays on a phone', async ({ page }) => {
+  const problems = await open(page, { motion: 'on' });
+  await expect(page.locator('.arch svg.tall')).toBeVisible();
+  await expect(page.locator('.arch svg.wide')).toBeHidden();
+  for (const mode of MODES) {
+    await page.evaluate((m) => { document.documentElement.dataset['mode'] = m; }, mode); // each has its own font
+    for (const [width, least] of [[320, 9.5], [360, 10.5], [390, 11.5], [412, 12]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      const at = await page.locator('.arch svg.tall').evaluate((svg: SVGSVGElement) => {
+        const scale = svg.getScreenCTM()!.a, around = svg.getBoundingClientRect();
+        const texts = [...svg.querySelectorAll('text')];
+        const inside = (el: Element, of: DOMRect) => { const b = el.getBoundingClientRect(); return b.left >= of.left - 0.5 && b.right <= of.right + 0.5; };
+        return {
+          size: Math.min(...texts.map((t) => parseFloat(getComputedStyle(t).fontSize) * scale)),
+          out: texts.filter((t) => !inside(t, (t.parentElement!.querySelector(':scope > rect, :scope > ellipse') ?? svg).getBoundingClientRect())).map((t) => t.textContent),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          fits: around.left >= 0 && around.right <= innerWidth,
+        };
+      });
+      expect(at.size, `${mode}, ${width}px: the smallest words`).toBeGreaterThan(least);
+      expect(at, `${mode}, ${width}px`).toMatchObject({ out: [], overflow: 0, fits: true });
+    }
+  }
+  for (const b of await page.locator('[data-flow-send]').all()) expect((await b.boundingBox())!.height, 'room for a thumb').toBeGreaterThanOrEqual(44);
+  await page.getByRole('button', { name: 'Send, but lose the reply' }).tap();
+  await expect(page.locator('.tall .packet').first(), 'the message travels in the drawing on screen').toBeAttached();
+  await expect(page.locator('[data-flow-stat=attempts]')).toHaveText('2', { timeout: 20_000 });
+  await expect(page.locator('[data-flow-stat=rows]')).toHaveText('1');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.arch svg.wide'), 'on its side there is room for the wide one').toBeVisible();
   expect(problems).toEqual([]);
 });

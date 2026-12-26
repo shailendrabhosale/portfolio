@@ -45,9 +45,16 @@ describe('message simulation', () => {
   it('only uses edges and nodes the diagram draws', () => {
     const svg = readFileSync('src/components/ArchDiagram.astro', 'utf8');
     for (const s of plan(new MessageStore(), 'm', true)) {
-      if (s.type === 'move') expect(svg).toContain(`data-edge="${s.edge}"`);
-      if (s.type === 'at') expect(svg).toContain(`data-node="${s.node}"`);
+      if (s.type === 'move') expect(svg.split(`data-edge="${s.edge}"`), 'in both drawings').toHaveLength(3);
+      if (s.type === 'at') expect(svg.split(`data-node="${s.node}"`), 'in both drawings').toHaveLength(3);
     }
+  });
+  it('shows the same boxes, arrows and words stacked on a phone', () => {
+    const [wide, tall] = readFileSync('src/components/ArchDiagram.astro', 'utf8').split('<svg ').slice(1).map((s) => s.split('</svg>')[0]!) as [string, string];
+    const words = (s: string) => [...s.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => m[1]);
+    const count = (s: string, what: RegExp) => s.match(what)?.length;
+    expect(words(tall)).toEqual(words(wide));
+    for (const what of [/<rect/g, /<ellipse/g, /marker-end/g, /class="dash"/g, /class="node hl"/g]) expect(count(tall, what), `${what}`).toBe(count(wide, what));
   });
 });
 

@@ -15,13 +15,15 @@ const wait = (ms: number, signal: AbortSignal): Promise<void> =>
 /** The "send a message" simulation. With motion off it shows the same result without travel. */
 export function flow(root: ParentNode, animated: () => boolean, signal: AbortSignal): void {
   for (const box of root.querySelectorAll<HTMLElement>('[data-flow]')) {
-    const svg = box.querySelector('svg');
+    const drawings = [...box.querySelectorAll('svg')];
+    /** The drawing on screen: phones have a stacked one, and a phone can be turned while a message travels. */
+    const shown = () => drawings.find((d) => d.getClientRects().length) ?? drawings[0]!;
     const log = box.querySelector<HTMLElement>('[data-flow-log]');
     const buttons = [...box.querySelectorAll<HTMLButtonElement>('[data-flow-send]')];
     const stat = (name: string) => box.querySelector<HTMLElement>(`[data-flow-stat="${name}"]`);
     const attemptsEl = stat('attempts');
     const rowsEl = stat('rows');
-    if (!svg || !log || !attemptsEl || !rowsEl || !buttons.length) continue;
+    if (!drawings.length || !log || !attemptsEl || !rowsEl || !buttons.length) continue;
 
     const messages = new MessageStore();
     let attempts = 0;
@@ -29,7 +31,7 @@ export function flow(root: ParentNode, animated: () => boolean, signal: AbortSig
     let busy = false;
 
     const move = (step: Extract<Step, { type: 'move' }>): Promise<void> => {
-      const path = svg.querySelector<SVGGeometryElement>(`[data-edge="${step.edge}"]`);
+      const svg = shown(), path = svg.querySelector<SVGGeometryElement>(`[data-edge="${step.edge}"]`);
       if (!path || !animated()) return Promise.resolve();
       const dot = document.createElementNS(SVG, 'circle');
       dot.setAttribute('r', '6');
@@ -74,7 +76,7 @@ export function flow(root: ParentNode, animated: () => boolean, signal: AbortSig
           line.textContent = step.say;
           log.append(line);
           if (!animated()) continue;
-          const node = svg.querySelector(`[data-node="${step.node}"]`);
+          const node = shown().querySelector(`[data-node="${step.node}"]`);
           if (node) {
             node.classList.add('hit');
             pulseFrom(node, 0.6);

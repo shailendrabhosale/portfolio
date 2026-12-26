@@ -53,6 +53,7 @@ const { project: p } = Astro.props;
   .grid { display: grid; gap: 1.5rem 2.5rem; }
   @media (min-width: 60rem) { .grid { grid-template-columns: 1fr 1.05fr; align-items: start; } .diagram { margin-top: 2rem; } }
   .diagram { padding: 1.25rem; background: var(--bg); }
+  @media (max-width: 47.99rem) { .diagram { padding: 0.75rem clamp(0.25rem, 5vw - 0.75rem, 0.75rem); margin-inline: -0.5rem; } } /* a little wider, so its words are larger */
   .decisions { list-style: none; padding: 0; display: grid; gap: 1.25rem 2.5rem; counter-reset: d; }
   @media (min-width: 48rem) { .decisions { grid-template-columns: 1fr 1fr; } }
   .decisions li { counter-increment: d; border-top: 1px solid var(--line); padding-top: 0.9rem; }
