@@ -143,9 +143,14 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     const ridge = (z: number) => on(y(z) - tall, t);
     const top = () => { g.beginPath(); stops.forEach((p, i) => (i ? g.lineTo(on(x(p.u), t), ridge(p.z)) : g.moveTo(on(x(p.u), t), ridge(p.z)))); };
     // The sheet of light under the edge. Both stay dim: the head of a message is the bright part.
+    const going = r.tail > 0;
     const sheet = (a: number) => {
+      let skip = going ? 1.5 : 0; // while it goes, the sheet starts later than the line
       for (let i = 1; i < stops.length; i++) {
-        const p = stops[i - 1]!, q = stops[i]!;
+        let p = stops[i - 1]!;
+        const q = stops[i]!, long = Math.abs(p.u - q.u) + Math.abs(p.z - q.z), part = Math.min(1, skip / Math.max(long, 0.001));
+        skip -= part * long;
+        p = { u: p.u + (q.u - p.u) * part, z: p.z + (q.z - p.z) * part };
         if (Math.abs(p.u - q.u) < 0.001) continue;
         const edge = ridge(p.z), left = whole(Math.min(x(p.u), x(q.u))), face = g.createLinearGradient(0, edge, 0, edge + tall);
         face.addColorStop(0, css(color, 0.28 * a));
@@ -159,7 +164,15 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     g.lineCap = 'butt';
     for (const [w, a] of [[5 * t, 0.05], [3 * t, 0.1], [t, 0.45]] as const) {
       top();
-      g.strokeStyle = css(color, a * fade);
+      let light: string | CanvasGradient = css(color, a * fade);
+      if (going) { // the end that is drawn in fades out, like the light at the head
+        const [cx, cy] = [x(stops[0]!.u), y(stops[0]!.z) - tall];
+        const run = g.createRadialGradient(cx, cy, 0, cx, cy, 3 * cell);
+        run.addColorStop(0, css(color, 0));
+        run.addColorStop(1, light);
+        light = run;
+      }
+      g.strokeStyle = light;
       g.lineWidth = w;
       g.stroke();
     }
