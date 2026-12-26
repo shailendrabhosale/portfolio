@@ -162,26 +162,26 @@ export function draw(g: CanvasRenderingContext2D, b: Board, look: Look, { arena,
     sheet(fade);
     g.lineJoin = 'miter';
     g.lineCap = 'butt';
+    g.strokeStyle = css(color);
+    if (going) { // the end that is drawn in fades out, like the light at the head
+      const cx = x(stops[0]!.u), cy = y(stops[0]!.z) - tall, run = g.createRadialGradient(cx, cy, 0, cx, cy, 3 * cell);
+      run.addColorStop(0, css(color, 0));
+      run.addColorStop(1, css(color));
+      g.strokeStyle = run;
+    }
+    top(); // one path and one light for all strokes: phones draw this at every picture
     for (const [w, a] of [[5 * t, 0.05], [3 * t, 0.1], [t, 0.45]] as const) {
-      top();
-      let light: string | CanvasGradient = css(color, a * fade);
-      if (going) { // the end that is drawn in fades out, like the light at the head
-        const [cx, cy] = [x(stops[0]!.u), y(stops[0]!.z) - tall];
-        const run = g.createRadialGradient(cx, cy, 0, cx, cy, 3 * cell);
-        run.addColorStop(0, css(color, 0));
-        run.addColorStop(1, light);
-        light = run;
-      }
-      g.strokeStyle = light;
+      g.globalAlpha = a * fade;
       g.lineWidth = w;
       g.stroke();
     }
+    g.globalAlpha = 1;
+    if (r.state !== 'run') return;
     // White-hot right behind the head
     const h = stops.at(-1)!;
     const hot = g.createRadialGradient(x(h.u), y(h.z), 0, x(h.u), y(h.z), cell * 7);
-    hot.addColorStop(0, css(mix(color, look.ink, 0.75), r.state === 'run' ? 0.95 : 0));
+    hot.addColorStop(0, css(mix(color, look.ink, 0.75), 0.95));
     hot.addColorStop(1, css(mix(color, look.ink, 0.75), 0));
-    top();
     g.strokeStyle = hot;
     g.lineWidth = t;
     g.stroke();
